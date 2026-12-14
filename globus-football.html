@@ -28,8 +28,10 @@ h2{font:clamp(28px,6vw,44px)/1.05 var(--f1);margin:0}
 #touch.on{display:block}
 #shootBtn{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:0;background:linear-gradient(160deg,#ff8a3d,#ff4a1c);font-weight:800;font-size:17px;box-shadow:0 8px 24px rgba(255,90,31,.45);display:none}
 #shootBtn.on{display:block}
+#outBtns{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:none;flex-direction:column;gap:10px;z-index:3}#outBtns.on{display:flex}#outBtns button{width:86px;height:60px;border-radius:18px;border:0;font-weight:800;font-size:15px;background:rgba(255,90,31,.92);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 </style>
 <div id="touch"><button id="shootBtn" aria-label="Удар">Удар</button></div>
+<div id="outBtns"><button data-a="head">Голова</button><button data-a="knee">Колено</button><button data-a="foot">Нога</button></div>
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s}
@@ -56,6 +58,7 @@ h2{font:clamp(28px,6vw,44px)/1.05 var(--f1);margin:0}
 #power i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ffd23a,#ff5a1f)}
 @media (max-width:640px){#board{left:max(10px,env(safe-area-inset-left));transform:none;gap:7px;padding:7px 10px}.team{font-size:12px}#tip{font-size:14px}#power{left:max(14px,env(safe-area-inset-left));transform:none;width:calc(100vw - 150px);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 40px)}}
 #ready{position:absolute;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 112px);transform:translateX(-50%);background:rgba(60,66,90,.85);padding:7px 14px;border-radius:999px;font-weight:800;font-size:14px;display:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+#comm{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 84px);transform:translateX(-50%);background:rgba(0,0,0,.6);padding:6px 14px;border-radius:10px;font-weight:700;font-size:15px;opacity:0;transition:opacity .3s;max-width:90vw;text-align:center}#comm.on{opacity:1}
 #ready.ok{background:#16a34a;box-shadow:0 0 0 4px rgba(22,163,74,.35)}
 #warn{position:absolute;left:50%;top:max(120px,calc(env(safe-area-inset-top) + 116px));transform:translateX(-50%);background:#ff4a1c;padding:8px 14px;border-radius:12px;font-weight:800;display:none;text-align:center;max-width:90vw;font-size:14px}
 </style>
@@ -70,6 +73,7 @@ h2{font:clamp(28px,6vw,44px)/1.05 var(--f1);margin:0}
   <div id="power"><div class="z"></div><i id="powI"></i></div>
   <div id="tip"></div>
   <div id="ready"></div>
+  <div id="comm"></div>
 </div>
 
 <style>
@@ -102,6 +106,8 @@ h1{font:clamp(38px,9.5vw,70px)/1 var(--f1);margin:0;text-shadow:0 6px 30px rgba(
 .seg{display:flex;background:rgba(0,0,0,.35);border-radius:14px;padding:4px;gap:4px;width:100%}
 .seg button{flex:1;min-height:46px;border:0;border-radius:11px;background:transparent;font-weight:800;font-size:15px;line-height:1.15;padding:4px 6px}
 .seg button[aria-pressed=true]{background:#fff;color:#141a30}
+.seg.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.link{background:none;border:0;color:#fff;opacity:.85;text-decoration:underline;font-weight:700;min-height:40px;padding:0 6px}
 .muted{font-size:14px;font-weight:600;opacity:.85;margin:0}
 .how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
 .how div{background:var(--glass);border-radius:14px;padding:10px 8px;font-size:13px;font-weight:700;line-height:1.25}
@@ -136,12 +142,14 @@ h1{font:clamp(38px,9.5vw,70px)/1 var(--f1);margin:0;text-shadow:0 6px 30px rgba(
   <div class="sp"><div class="c c1">
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#fff"/><path d="M32 18l9 6.5-3.4 10.5H26.4L23 24.5z" fill="#141a30"/><path d="M32 18V7M41 24.5l10-4M37.6 35l6.5 9M26.4 35l-6.5 9M23 24.5l-10-4" stroke="#141a30" stroke-width="2.4"/><circle cx="32" cy="32" r="30" fill="none" stroke="#ff5a1f" stroke-width="4"/></svg>
     <h1>GLOBUS FOOTBALL</h1>
-    <p class="tag">Пенальти, где ты — и бьющий, и вратарь</p>
-    <div class="seg" role="group" aria-label="Режим"><button id="mShoot">Серия пенальти</button><button id="mKeep">Вратарь</button><button id="mKick">Удары</button><button id="mDuo">Вдвоём</button></div>
+    <p class="tag">Пенальти, «21» и чеканка — играй всем телом</p>
+    <div class="seg modes" role="group" aria-label="Режим"><button id="mShoot">Серия пенальти</button><button id="mKeep">Вратарь</button><button id="mKick">Удары</button><button id="m21">«21»</button><button id="mJug">Чеканка</button></div>
+    <div class="seg" role="group" aria-label="Игроки"><button id="pl1">1 игрок</button><button id="pl2">2 игрока</button></div>
     <p class="muted" id="mNote"></p>
     <button class="btn" id="bCam" data-auto><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/></svg>Играть телом через камеру</button>
     <button class="btn alt" id="bKeys">Играть с пульта, клавиатуры или геймпада</button>
     <div class="seg" role="group" aria-label="Сложность"><button id="dEasy">Лёгкий</button><button id="dPro">Профи</button></div>
+    <button class="link" id="bComm"></button>
   </div><div class="c c2">
     <div class="how">
       <div><svg viewBox="0 0 60 60"><circle class="b" cx="30" cy="16" r="6"/><path class="b" d="M30 23v18M30 41l-7 14M30 41l7 14"/><path d="M30 27l-10-6-6-12M30 27l11-4 12-6"/><circle class="o" cx="54" cy="12" r="4"/></svg>Вратарь: лови мяч руками, шагай и тянись в стороны</div>
@@ -458,7 +466,7 @@ const AC={ctx:null,muted:store.get('mute',false),
 };
 
 /* ---------- state ---------- */
-const S={mode:store.get('mode','shoot'),easy:store.get('easy',true),input:'keys',state:'menu',phase:'',t:0,
+const S={mode:store.get('mode','shoot'),sel:'shoot',players:store.get('players',1),easy:store.get('easy',true),input:'keys',state:'menu',phase:'',t:0,
  you:[],cpu:[],shotsFaced:0,shotsTaken:0,turn:'shoot',sh:0,best:store.get('best',{keep:0,kick:0,wins:0}),shake:0,time:0,slow:0};
 const B={p:SPOT.clone(),v:V(),spin:V(),live:false,touched:false,touchT:0,post:false,res:null,crossed:false,t:0,inGoal:false,shooter:'',caught:null};
 const aim={x:0,y:1.2};
@@ -495,7 +503,8 @@ function processPose(res,pi){
  pl.tracked=true;pl.lastSeen=now;
  const sc={x:(P.ls.x+P.rs.x)/2,y:(P.ls.y+P.rs.y)/2},sw=Math.max(18,Math.hypot(P.ls.x-P.rs.x,P.ls.y-P.rs.y));
  const hipsOk=P.lh.v>.5&&P.rh.v>.5,hc=hipsOk?{x:(P.lh.x+P.rh.x)/2,y:(P.lh.y+P.rh.y)/2}:{x:sc.x,y:sc.y+sw*1.5};
- calibStep(pi,Math.abs(P.lw.y-P.rw.y)<sw*.6&&Math.hypot(P.lw.x-P.rw.x,P.lw.y-P.rw.y)>sw*1.7,{cx:sc.x,sy:sc.y,sw},dt);
+ pl.raw=P;pl.sw=sw;pl.sc=sc;pl.hc=hc;pl.hipsOk=hipsOk;pl.reg=reg;
+ calibStep(pi,Math.abs(P.lw.y-P.rw.y)<sw*.6&&Math.hypot(P.lw.x-P.rw.x,P.lw.y-P.rw.y)>sw*1.7,{cx:sc.x,sy:sc.y,sw,ay:P.la.v>.5&&P.ra.v>.5?Math.max(P.la.y,P.ra.y):null,hy:hipsOk?hc.y:null},dt);
  const cal=pl.cal||{cx:reg.ox+reg.w/2,sy:sc.y,sw};
  const S_=.95,X=clamp((sc.x-cal.cx)/sw*S_*2.1,-2.8,2.8),Y=clamp((cal.sy-sc.y)/sw*S_*1.4,-.95,.85);
  const map=p=>V(X+(p.x-sc.x)/sw*S_,1.5+Y+(sc.y-p.y)/sw*S_,KZ);
@@ -524,12 +533,12 @@ function processPose(res,pi){
 }
 function calibStep(pi,good,ref,dt){
  if(S.state!=='calib')return;const pl=PL[pi];
- if(good&&ref){pl.calT+=dt;pl.calN++;const a=pl.calAcc||(pl.calAcc={cx:0,sy:0,sw:0});a.cx+=ref.cx;a.sy+=ref.sy;a.sw+=ref.sw}else pl.calT=Math.max(0,pl.calT-dt*1.5);
+ if(good&&ref){pl.calT+=dt;pl.calN++;const a=pl.calAcc||(pl.calAcc={cx:0,sy:0,sw:0,ay:0,ayN:0,hy:0,hyN:0});a.cx+=ref.cx;a.sy+=ref.sy;a.sw+=ref.sw;if(ref.ay!=null){a.ay+=ref.ay;a.ayN++}if(ref.hy!=null){a.hy+=ref.hy;a.hyN++}}else pl.calT=Math.max(0,pl.calT-dt*1.5);
  const n=isDuo()?2:1,ps=PL.slice(0,n).map(q=>clamp(q.calT/1.1,0,1)),p=Math.min(...ps);
  $('cRing').style.setProperty('--p',p*100);$('cPct').textContent=Math.round(p*100)+'%';
  if(isDuo())$('cTxt').textContent=`Игрок 1 (слева): ${Math.round(ps[0]*100)}% · Игрок 2 (справа): ${Math.round(ps[1]*100)}%. Встаньте рядом в 2–3 метрах, каждый в своей половине кадра, и разведите руки`;
  else{const needLegs=S.mode!=='keep';$('cTxt').textContent=!pl.tracked?(needLegs?'Встань в 2–3 метрах от экрана, чтобы тебя было видно целиком, с ногами':'Встань в 1,5–2 метрах, чтобы были видны плечи и руки'):good?'Отлично, держи так…':'Разведи руки в стороны на уровне плеч'}
- if(p>=1){for(let i=0;i<n;i++){const q=PL[i],a=q.calAcc;if(a)q.cal={cx:a.cx/q.calN,sy:a.sy/q.calN,sw:a.sw/q.calN}}AC.tone(880,.2,'sine',.15);startMatch()}
+ if(p>=1){for(let i=0;i<n;i++){const q=PL[i],a=q.calAcc;if(a)q.cal={cx:a.cx/q.calN,sy:a.sy/q.calN,sw:a.sw/q.calN,ay:a.ayN?a.ay/a.ayN:null,hy:a.hyN?a.hy/a.hyN:null}}AC.tone(880,.2,'sine',.15);startMatch()}
 }
 async function poseTick(){if(!cam.on)return;
  if(!cam.busy&&video.readyState>=2&&S.state!=='pause'){cam.busy=true;
@@ -562,9 +571,10 @@ const keys={};
 const inGame=()=>S.state==='play';
 function focusables(){return [...document.querySelectorAll('.screen.on button')].filter(b=>b.offsetParent!==null)}
 function moveFocus(d){const f=focusables();if(!f.length)return;let i=f.indexOf(document.activeElement);i=i<0?0:(i+d+f.length)%f.length;f[i].focus()}
-function actionDown(){if(!inGame())return;if(humanShoots()&&S.phase==='aim'&&S.input!=='cam'&&!kickAnim.on){charging=true;power=0}}
-function actionUp(){if(!inGame())return;if(charging){charging=false;playerKick(power,'keys')}}
+function actionDown(){if(!inGame())return;if(OUT()){keyAct('foot');return}if(humanShoots()&&S.phase==='aim'&&S.input!=='cam'&&!kickAnim.on){charging=true;power=0}}
+function actionUp(){if(!inGame()||OUT())return;if(charging){charging=false;playerKick(power,'keys')}}
 addEventListener('keydown',e=>{AC.init();AC.resume();const k=e.key;if(e.repeat&&(k===' '||k==='Enter'))return;keys[e.code]=keys[k]=true;
+ if(inGame()&&OUT()&&!e.repeat){const d21=S.players===2&&S.mode==='t21';if((k==='ArrowUp'&&!d21)||e.code==='KeyW')keyAct('head');if((k==='ArrowDown'&&!d21)||e.code==='KeyS')keyAct('knee')}
  if(inGame()){if(e.code==='Space'||k==='Enter'){actionDown();e.preventDefault()}else if(k==='Escape'||e.code==='KeyP'||k==='Backspace'||k==='GoBack'){pauseGame();e.preventDefault()}else if(k.startsWith('Arrow'))e.preventDefault()}
  else{if(k==='ArrowDown'||k==='ArrowRight'){moveFocus(1);e.preventDefault()}else if(k==='ArrowUp'||k==='ArrowLeft'){moveFocus(-1);e.preventDefault()}else if((k==='Escape'||k==='Backspace'||k==='GoBack')&&S.state==='pause'){resume();e.preventDefault()}}
  if(e.code==='KeyM')toggleMute()});
@@ -577,9 +587,9 @@ function pollPad(){const gps=navigator.getGamepads?navigator.getGamepads():[];co
  for(let i=0;i<2;i++){const q=list[i],P_=pads[i];if(!q){P_.x=P_.y=0;continue}const dz=v=>Math.abs(v)<.18?0:v;P_.x=dz(q.axes[0]||0);P_.y=-dz(q.axes[1]||0);const a=!!(q.buttons[0]&&q.buttons[0].pressed);if(i===1&&inGame()){if(a&&!P_.a)actionDown();if(!a&&P_.a)actionUp()}P_.a=a}
  if(!g){pad.x=pad.y=0;return}const b=i=>!!(g.buttons[i]&&g.buttons[i].pressed),ay=g.axes[1]||0,dz=v=>Math.abs(v)<.18?0:v;
  let x=dz(g.axes[0]||0),y=-dz(ay);if(b(14))x=-1;if(b(15))x=1;if(b(12))y=1;if(b(13))y=-1;pad.x=x;pad.y=y;
- const now={a:b(0),b:b(1),st:b(9),up:b(12)||ay<-.6,dn:b(13)||ay>.6},ed=k=>now[k]&&!pad.btn[k],rel=k=>!now[k]&&pad.btn[k];
+ const now={a:b(0),b:b(1),x:b(2),y:b(3),st:b(9),up:b(12)||ay<-.6,dn:b(13)||ay>.6},ed=k=>now[k]&&!pad.btn[k],rel=k=>!now[k]&&pad.btn[k];
  if(ed('a')||ed('st')){AC.init();AC.resume()}
- if(inGame()){if(ed('a'))actionDown();if(rel('a'))actionUp();if(ed('st')||ed('b'))pauseGame()}
+ if(inGame()){if(OUT()){if(ed('y'))keyAct('head');if(ed('x'))keyAct('knee')}if(ed('a'))actionDown();if(rel('a'))actionUp();if(ed('st')||ed('b'))pauseGame()}
  else{if(ed('dn'))moveFocus(1);if(ed('up'))moveFocus(-1);if(ed('a')){const el=document.activeElement;if(el&&el.tagName==='BUTTON'&&el.offsetParent)el.click();else moveFocus(0)}if((ed('b')||ed('st'))&&S.state==='pause')resume()}
  pad.btn=now}
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
@@ -588,7 +598,7 @@ const tEl=$('touch');let touchId=null;
 tEl.addEventListener('pointerdown',e=>{if(e.target.id==='shootBtn')return;AC.init();AC.resume();touchId=e.pointerId;tEl.setPointerCapture(e.pointerId);touchMove(e)});
 tEl.addEventListener('pointermove',e=>{if(e.pointerId===touchId)touchMove(e)});
 const tEnd=e=>{if(e.pointerId===touchId)touchId=null};tEl.addEventListener('pointerup',tEnd);tEl.addEventListener('pointercancel',tEnd);
-function touchMove(e){if(!inGame())return;const p=screenToGoal(e.clientX,e.clientY,S.turn==='keep'?KZ:0);if(S.turn==='keep'){marker.x=clamp(p.x,-HW-.3,HW+.3);marker.y=clamp(p.y,.05,GH+.3)}else if(S.phase==='aim'){aim.x=clamp(p.x,-4.6,4.6);aim.y=clamp(p.y,-.2,3.4)}}
+function touchMove(e){if(!inGame())return;if(OUT()){const q=screenToGoal(e.clientX,e.clientY,O.anchor.z);KB.x=clamp(q.x-O.anchor.x,-2.5,2.5);return}const p=screenToGoal(e.clientX,e.clientY,S.turn==='keep'?KZ:0);if(S.turn==='keep'){marker.x=clamp(p.x,-HW-.3,HW+.3);marker.y=clamp(p.y,.05,GH+.3)}else if(S.phase==='aim'){aim.x=clamp(p.x,-4.6,4.6);aim.y=clamp(p.y,-.2,3.4)}}
 $('shootBtn').addEventListener('pointerdown',e=>{e.stopPropagation();AC.init();actionDown()});
 $('shootBtn').addEventListener('pointerup',e=>{e.stopPropagation();actionUp()});
 $('shootBtn').addEventListener('pointercancel',()=>{if(charging){charging=false;power=0}});
@@ -597,12 +607,18 @@ $('shootBtn').addEventListener('pointercancel',()=>{if(charging){charging=false;
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
  if(id){const s=$(id);const f=s.querySelector('[data-auto]')||s.querySelector('button');if(f&&!coarse)setTimeout(()=>{if(f.offsetParent)f.focus({preventScroll:true})},60)}
  else if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}
-function setMode(m){S.mode=m;store.set('mode',m);for(const [k,id] of [['shoot','mShoot'],['keep','mKeep'],['kick','mKick'],['duo','mDuo']])$(id).setAttribute('aria-pressed',k===m);
- $('mNote').textContent={shoot:'По 5 ударов: ты бьёшь по воротам соперника и сам стоишь в воротах. При ничьей — до первого промаха.',keep:'10 ударов по твоим воротам. С каждым ударом мяч летит быстрее.',kick:'10 ударов по воротам. Попади в углы — вратарь там не достанет.',duo:'Двое перед одной камерой: слева Игрок 1, справа Игрок 2. Бьёте по очереди — пока один бьёт ногой, другой ловит. По 5 ударов. Без камеры: бьющий — WASD и Пробел, вратарь — стрелки.'}[m];
- $('kHelp').textContent=coarse?'Без камеры: в воротах води пальцем, чтобы ловить мяч; при ударе пальцем выбери точку, держи «Удар» и отпусти.':'Без камеры: стрелки, WASD, пульт или геймпад. В воротах стрелки двигают вратаря. При ударе стрелки целятся, держи Пробел или OK и отпусти.';renderBest()}
+function computeMode(){S.mode=(['shoot','keep','kick'].includes(S.sel)&&S.players===2)?'duo':S.sel}
+function setMode(m){if(m==='duo'){m='shoot';S.players=2}if(!['shoot','keep','kick','t21','jug'].includes(m))m='shoot';S.sel=m;store.set('mode',m);computeMode();
+ for(const [k,id] of [['shoot','mShoot'],['keep','mKeep'],['kick','mKick'],['t21','m21'],['jug','mJug']])$(id).setAttribute('aria-pressed',k===m);
+ $('pl1').setAttribute('aria-pressed',S.players!==2);$('pl2').setAttribute('aria-pressed',S.players===2);const two=S.players===2;
+ $('mNote').textContent=({shoot:two?'Вдвоём перед одной камерой: слева Игрок 1, справа Игрок 2. Бьёте по очереди — пока один бьёт, другой в воротах. По 5 ударов.':'По 5 ударов: ты бьёшь по воротам соперника и сам стоишь в воротах. При ничьей — до первого промаха.',keep:two?'Вдвоём: один бьёт, другой ловит, по очереди. По 5 ударов.':'10 ударов по твоим воротам. С каждым ударом мяч летит быстрее.',kick:two?'Вдвоём: один бьёт, другой ловит, по очереди. По 5 ударов.':'10 ударов по воротам. Попади в углы — вратарь там не достанет.',t21:two?'«21» вдвоём: один атакует навесы, другой в воротах, по очереди. Головой — 3 очка, с лёта — 2, после отскока — 1. Кто первым набрал 21 — победил.':'«21»: навесы с флангов, бей с лёта или головой против вратаря, можно сначала принять грудью. Головой — 3 очка, с лёта — 2, после отскока — 1. Набери 21, пока не наберёшь 5 промахов.',jug:two?'Чеканка вдвоём: по очереди, по 3 попытки. Чья попытка лучше — тот победил.':'Чеканка: набивай мяч ногой, коленом и головой, не давая упасть. Цель — 21 касание, 3 попытки. Руками нельзя.'})[m];
+ const outM=m==='t21'||m==='jug';
+ $('kHelp').textContent=outM?(coarse?'Без камеры: кнопки «Нога», «Колено», «Голова», веди пальцем — шаг.':'Без камеры: Пробел — нога, ↑ — голова, ↓ — колено, ← → — шаг. Вдвоём в «21»: атакующий — WASD и Пробел, вратарь — стрелки.'):coarse?'Без камеры: в воротах води пальцем, чтобы ловить мяч; при ударе пальцем выбери точку, держи «Удар» и отпусти.':'Без камеры: стрелки, WASD, пульт или геймпад. В воротах стрелки двигают вратаря. При ударе стрелки целятся, держи Пробел или OK и отпусти.';renderBest()}
+function setPlayers(n){S.players=n;store.set('players',n);setMode(S.sel)}
 function setDiff(e){S.easy=e;store.set('easy',e);$('dEasy').setAttribute('aria-pressed',e);$('dPro').setAttribute('aria-pressed',!e)}
-function renderBest(){const b=S.best;$('best').textContent=[b.wins?'Побед: '+b.wins:'',b.keep?'Рекорд сейвов: '+b.keep:'',b.kick?'Рекорд голов: '+b.kick:''].filter(Boolean).join(' · ')}
+function renderBest(){const b=S.best;$('best').textContent=[b.wins?'Побед: '+b.wins:'',b.keep?'Рекорд сейвов: '+b.keep:'',b.kick?'Рекорд голов: '+b.kick:'',b.jug?'Чеканка: '+b.jug:'',b.t21?'«21» за '+b.t21+' навесов':''].filter(Boolean).join(' · ')}
 function startMatch(){
+ if(S.mode==='t21'||S.mode==='jug'){startOutfield();return}
  Object.assign(S,{you:[],cpu:[],shotsFaced:0,shotsTaken:0,state:'play'});
  show(null);$('hud').classList.add('on');camEl.classList.remove('big');if(S.input==='cam')camEl.classList.add('on');
  $('touch').classList.toggle('on',coarse&&S.input!=='cam');
@@ -661,7 +677,7 @@ function endMatch(){
 }
 function pauseGame(){if(!inGame())return;S.state='pause';show('pause')}
 function resume(){if(S.state!=='pause')return;S.state='play';show(null)}
-function toMenu(){stopCam();S.input='keys';S.state='menu';$('hud').classList.remove('on');$('touch').classList.remove('on');AC.ambience(.03);renderBest();idleScene();show('start')}
+function toMenu(){O.active=false;PUP.forEach(p=>{p.g.visible=false;p.init=false});$('outBtns').classList.remove('on');stopCam();S.input='keys';S.state='menu';$('hud').classList.remove('on');$('touch').classList.remove('on');AC.ambience(.03);renderBest();idleScene();show('start')}
 
 /* ---------- ball flight: drag + spin, solved to hit the chosen point ---------- */
 const _a=V(),_c=V();
@@ -670,7 +686,7 @@ function simTo(p0,v0,spin){const p=p0.clone(),v=v0.clone();let t=0;const h=1/200
 function solveShot(p0,target,speed,spin){const d=V().subVectors(target,p0),T=d.length()/speed,v=d.multiplyScalar(1/T);v.y+=.5*G*T;
  for(let i=0;i<6;i++){const r=simTo(p0,v,spin);if(!r)break;const ex=target.x-r.x,ey=target.y-r.y;if(Math.abs(ex)<.005&&Math.abs(ey)<.005)break;v.x+=ex/r.t;v.y+=ey/r.t}return v}
 function launch(target,speed,curve,who){
- const spin=V(rand(-25,-12),curve,0);B.spin.copy(spin);
+ const spin=V(rand(-25,-12),curve,0);B.spin.copy(spin);B.noAero=false;
  B.v.copy(solveShot(SPOT,target,speed,spin));B.p.copy(SPOT);B.live=true;B.t=0;B.shooter=who;
  S.phase='flight';S.t=0;AC.kick(clamp(speed/26,.3,1));
  if(who==='you'&&S.turn==='shoot')planCpuKeeper(target,speed);
@@ -712,8 +728,9 @@ function keeperP(){return S.turn==='shoot'?cpuKeeper:curKeeper()}
 function physStep(h){
  const p=B.p,v=B.v;
  if(B.caught){const P=B.caught,a=wp(P.L.hd),b=wp(P.R.hd);p.addVectors(a,b).multiplyScalar(.5);p.z+=.1;v.set(0,0,0);return}
- accel(v,B.spin,_a,B.touched||B.post?.3:1);v.addScaledVector(_a,h);
+ if(B.noAero)_a.set(0,-G,0);else accel(v,B.spin,_a,B.touched||B.post?.3:1);v.addScaledVector(_a,h);
  const prevZ=p.z;p.addScaledVector(v,h);B.t+=h;
+ if(OUT()&&O.active&&S.phase==='aim')bodyStep(p,v,h);
  if(!B.crossed&&p.z<KZ+.7&&p.z>KZ-.5){const P=keeperP(),gR=S.turn==='shoot'?.1:S.easy?.17:.13;
   for(const s of personSegs(P,gR)){const hit=segHit(p,s.a,s.b,s.r);if(!hit)continue;
    const sp=v.length(),hands=wp(P.L.hd).distanceTo(wp(P.R.hd));
@@ -729,7 +746,7 @@ function physStep(h){
  if(B.inGoal){const nz=netZ(p.y)+BR;if(p.z<nz){p.z=nz;bulge.x=p.x;bulge.y=p.y;if(bulge.a<.05){bulge.a=.42+Math.min(.25,v.length()*.01);AC.net()}v.z=Math.abs(v.z)*.06;v.x*=.3;v.y=Math.min(v.y,0)*.3}
   if(Math.abs(p.x)>HW-BR){p.x=Math.sign(p.x)*(HW-BR);v.x*=-.2}if(p.y>GH-BR){p.y=GH-BR;v.y=-Math.abs(v.y)*.2}if(p.z>-BR-.05){p.z=-BR-.05;v.z=Math.min(v.z,0)}}
  else if(p.z<-5.3){p.z=-5.3;v.z=Math.abs(v.z)*.3}
- if(p.y<BR){p.y=BR;if(v.y<0)v.y=-v.y*.52;if(Math.abs(v.y)<.35)v.y=0;const f=Math.exp(-(B.inGoal?3:1.1)*h);v.x*=f;v.z*=f;B.spin.multiplyScalar(f)}
+ if(p.y<BR){if(OUT()&&v.y<-.6)O.bounce++;p.y=BR;if(v.y<0)v.y=-v.y*.52;if(Math.abs(v.y)<.35)v.y=0;const f=Math.exp(-(B.inGoal?3:1.1)*h);v.x*=f;v.z*=f;B.spin.multiplyScalar(f)}
 }
 function resolve(){
  if(B.res)return;const p=B.p,v=B.v,sp=v.length();let r=null;
@@ -742,11 +759,11 @@ function resolve(){
  const youShot=B.shooter==='you',goal=r==='goal';
  if(S.turn==='duo'){S.shotsTaken++;(S.sh===0?S.you:S.cpu).push(goal)}else if(youShot){S.shotsTaken++;S.you.push(goal)}else{S.shotsFaced++;if(S.mode==='keep')S.you.push(!goal);else S.cpu.push(goal)}
  const corner=goal&&Math.abs(p.x)>2.9&&p.y>1.7;
- if(S.turn==='duo'){const sn=S.sh+1,kn=2-S.sh;if(goal){S.slow=.9;flash(corner?'В ДЕВЯТКУ!':'ГОЛ!',`забил Игрок ${sn}`,'good');AC.cheer();boom(V(p.x,p.y,-.5),110,7);crowdU.uJump.value=1}else if(r==='save'){S.slow=.6;flash(B.caught?'ПОЙМАЛ!':'СЕЙВ!',`Игрок ${kn} отбил`,'good');AC.cheer();crowdU.uJump.value=1}else{flash(B.post?'ШТАНГА!':r==='over'?'ВЫШЕ':'МИМО',`Игрок ${sn} не забил`,'gold');AC.ooh()}updBoard();return}
+ if(S.turn==='duo'){const sn=S.sh+1,kn=2-S.sh;if(goal){S.slow=.9;flash(corner?'В ДЕВЯТКУ!':'ГОЛ!',`забил Игрок ${sn}`,'good');AC.cheer();boom(V(p.x,p.y,-.5),110,7);crowdU.uJump.value=1}else if(r==='save'){S.slow=.6;flash(B.caught?'ПОЙМАЛ!':'СЕЙВ!',`Игрок ${kn} отбил`,'good');AC.cheer();crowdU.uJump.value=1}else{flash(B.post?'ШТАНГА!':r==='over'?'ВЫШЕ':'МИМО',`Игрок ${sn} не забил`,'gold');AC.ooh()}say(($('msgB').textContent+'! '+$('msgS').textContent).replace('!!','!'));updBoard();return}
  if(goal){S.slow=.9;if(youShot){flash(corner?'В ДЕВЯТКУ!':'ГОЛ!',B.post?'от штанги':'','good');AC.cheer();boom(V(p.x,p.y,-.5),110,7);crowdU.uJump.value=1}else{flash('ГОЛ',S.mode==='keep'?'пропущен':'соперник забил','bad');AC.groan()}}
  else if(r==='save'){const cau=!!B.caught;if(youShot){flash(cau?'ПОЙМАЛ':'СЕЙВ',cau?'вратарь забрал мяч':B.post?'штанга и вратарь':'вратарь отбил','bad');AC.ooh()}else{flash(cau?'ПОЙМАЛ!':'СЕЙВ!',cau?'мяч в руках':B.post?'и штанга помогла':'отличная реакция','good');AC.cheer();crowdU.uJump.value=1;S.slow=.6}}
  else{const t=B.post?'ШТАНГА!':r==='over'?'ВЫШЕ':'МИМО';if(youShot){flash(t,'не забил','bad');AC.ooh()}else{flash(t,S.mode==='keep'?'удар мимо — засчитан как сейв':'соперник не забил','gold');AC.cheer();crowdU.uJump.value=.6}}
- updBoard();
+ say(($('msgB').textContent+'! '+$('msgS').textContent).replace('!!','!'));updBoard();
 }
 
 /* ---------- animation ---------- */
@@ -762,7 +779,7 @@ function animStriker(dt){
  else if(S.phase==='flight'||S.phase==='result'){const f=clamp(S.t/.4,0,1);st.RL.hp.rotation.x=lerp(-1.25,-.2,f);st.RL.kn.rotation.x=lerp(.05,.3,f);st.body.rotation.x=lerp(-.12,0,f);st.root.updateMatrixWorld(true)}
 }
 function animYouStriker(dt){
- if(!humanShoots())return;const P=curStriker();
+ if(!humanShoots()||OUT())return;const P=curStriker();
  if(kickAnim.on){kickAnim.t+=dt;const k=clamp(kickAnim.t/.36,0,1),from=V(-.95,0,12.45),to=V(-.42,0,11.4);P.root.position.lerpVectors(from,to,ease(k));P.root.rotation.y=Math.PI+.45-.25*k;
   if(k<.55)runCycle(P,kickAnim.t*16,.8);else kickPose(P,(k-.55)/.45);
   if(k>=.97&&S.phase==='aim'){kickAnim.on=false;doPlayerShot(kickAnim.pw)}P.root.updateMatrixWorld(true)}
@@ -796,7 +813,9 @@ function update(dt){
  pollPad();
  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').classList.remove('on')}
  const rd=$('ready');
- if(S.state==='play'){
+ updPuppet(dt);
+ if(S.state==='play'&&OUT())updOutfield(dt);
+ else if(S.state==='play'){
   if(S.phase==='prep'&&S.t>1.3){AC.whistle();S.t=0;S.phase=humanShoots()?'aim':'runup'}
   else if(S.phase==='runup'&&S.t>1.15)cpuShot();
   else if(S.phase==='aim'){
@@ -810,26 +829,229 @@ function update(dt){
   if(S.phase!=='aim')rd.style.display='none';
   const kp=PL[kpPI()],lostK=humanKeeps()&&S.input==='cam'&&performance.now()-kp.lastSeen>700;$('warn').style.display=lostK?'block':'none';if(lostK)$('warn').textContent=S.turn==='duo'?`Игрок ${kpPI()+1} в воротах не виден — каждый стойте в своей половине кадра`:'Не вижу тебя — встань в кадр, чтобы были видны плечи и руки';
  }
- aimRing.visible=S.state==='play'&&humanShoots()&&S.phase==='aim';aimRing.position.set(aim.x,aim.y,.08);aimRing.rotation.z+=dt;
- if(B.live){const n=Math.ceil(dt/(1/240));for(let i=0;i<n;i++)physStep(dt/n);if(S.phase==='flight')resolve();
+ aimRing.visible=S.state==='play'&&humanShoots()&&S.phase==='aim'&&!OUT();aimRing.position.set(aim.x,aim.y,.08);aimRing.rotation.z+=dt;
+ if(B.live){const n=Math.ceil(dt/(1/240));for(let i=0;i<n;i++)physStep(dt/n);if(S.phase==='flight'&&!OUT())resolve();
   if(!B.caught){ball.rotation.x+=B.spin.x*dt*.5;ball.rotation.y+=B.spin.y*dt*.5}if(B.v.lengthSq()>16&&B.p.z<10.2)trailEmit(B.p)}
  ball.position.copy(B.p);
  animStriker(dt);animYouStriker(dt);animCpuKeeper(dt);animYouKeeper(dt);
  updNet(dt);trailUpd(dt);confUpd(dt);adTex.offset.x-=dt*.03;
  // broadcast camera: follows the ball a little during the shot
- const fl=S.state==='play'&&(S.phase==='flight'||S.phase==='result');
- const tp=fl?V(B.p.x*.15,2.95,15.2):CAM,tl=fl?V(clamp(B.p.x,-4,4)*.4,CAM.y-Math.tan(LOOKD)*CAM.z+.25,0):V(0,CAM.y-Math.tan(LOOKD)*CAM.z,0);
+ const fl=S.state==='play'&&(S.phase==='flight'||S.phase==='result'),jg=S.state==='play'&&S.mode==='jug';
+ let tp=fl?V(B.p.x*.15,2.95,15.2):CAM,tl=fl?V(clamp(B.p.x,-4,4)*.4,CAM.y-Math.tan(LOOKD)*CAM.z+.25,0):V(0,CAM.y-Math.tan(LOOKD)*CAM.z,0);
+ if(jg){tp=V(O.anchor.x*.5,1.85,O.anchor.z+(innerWidth<innerHeight?6.6:5.2));tl=V(O.anchor.x*.5,1.05,O.anchor.z)}
  camPos.lerp(tp,damp(fl?1.6:2.5,dt));camLook.lerp(tl,damp(fl?2:2.5,dt));
  S.shake=Math.max(0,S.shake-dt*1.6);const sh=S.shake*S.shake*.22;
  camera.position.set(camPos.x+(Math.random()-.5)*sh,camPos.y+(Math.random()-.5)*sh,camPos.z);camera.lookAt(camLook);
 }
-function idleScene(){S.turn='shoot';S.phase='aim';B.live=false;B.p.copy(SPOT);striker.root.visible=false;youStriker.root.visible=true;placeStriker(youStriker,-.95,12.45,Math.PI+.45);cpuKeeper.root.visible=true;youKeeper.root.visible=false;p2Striker.root.visible=false;p2Keeper.root.visible=false;aimRing.visible=false;Object.assign(kC,newK())}
+function idleScene(){S.turn='shoot';S.phase='aim';B.live=false;B.p.copy(SPOT);PUP.forEach(q=>q.g.visible=false);striker.root.visible=false;youStriker.root.visible=true;placeStriker(youStriker,-.95,12.45,Math.PI+.45);cpuKeeper.root.visible=true;youKeeper.root.visible=false;p2Striker.root.visible=false;p2Keeper.root.visible=false;aimRing.visible=false;Object.assign(kC,newK())}
+
+/* ================= «21» (headers, volleys, control) and «Чеканка» (juggling) ================= */
+const OUT=()=>S.mode==='t21'||S.mode==='jug';
+const JKEYS=['hd','ls','rs','le','re','lw','rw','lh','rh','lk','rk','la','ra'];
+function makePuppet(c){
+ const g=new THREE.Group();g.visible=false;scene.add(g);
+ const M=col=>new THREE.MeshStandardMaterial({color:col,roughness:.75});
+ const shirt=M(c.shirt),shorts=M(c.shorts),socks=M(c.socks),skin=M(c.skin),boot=M(0x0e0e0e),hair=M(c.hair);
+ const cyl=new THREE.CylinderGeometry(1,1,1,14),sph=new THREE.SphereGeometry(1,16,12),bootG=new THREE.BoxGeometry(.1,.08,.27);
+ const mk=(geo,mat)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=true;g.add(m);return m};
+ const P={torso:mk(new THREE.CapsuleGeometry(.16,.3,6,16),shirt),shorts:mk(new THREE.CylinderGeometry(.19,.2,.26,16),shorts),head:mk(new THREE.SphereGeometry(.11,18,14),skin),hair:mk(new THREE.SphereGeometry(.117,18,10,0,6.2832,0,1.3),hair),neck:mk(cyl,skin),
+  lu:mk(cyl,shirt),ru:mk(cyl,shirt),lf:mk(cyl,skin),rf:mk(cyl,skin),le:mk(sph,skin),re:mk(sph,skin),lh:mk(sph,skin),rh:mk(sph,skin),
+  lt:mk(cyl,skin),rt:mk(cyl,skin),ls:mk(cyl,socks),rs:mk(cyl,socks),lk:mk(sph,skin),rk:mk(sph,skin),lb:mk(bootG,boot),rb:mk(bootG,boot)};
+ const num=new THREE.Mesh(new THREE.PlaneGeometry(.2,.2),new THREE.MeshStandardMaterial({map:numTex(c.num,c.numCol||'#ffffff'),transparent:true,alphaTest:.4}));g.add(num);
+ const J={},Jp={},JV={};for(const k of JKEYS){J[k]=V();Jp[k]=V();JV[k]=V()}
+ return {g,P,num,J,Jp,JV,init:false};
+}
+const PUP=[makePuppet({shirt:0xff5a1f,shorts:0x111827,socks:0xff5a1f,skin:0xe8b48f,hair:0x2a1a10,num:10}),makePuppet({shirt:0x1f5fff,shorts:0xffffff,socks:0x1f5fff,skin:0xc98f68,hair:0x111111,num:7})];
+const _m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_up=V(0,1,0),_r=V(),_f=V(),_u=V();
+function segMesh(m,a,b,r){const d=_r.subVectors(b,a),l=Math.max(.001,d.length());m.position.addVectors(a,b).multiplyScalar(.5);_q.setFromUnitVectors(_up,d.multiplyScalar(1/l));m.quaternion.copy(_q);m.scale.set(r,l,r)}
+function dotMesh(m,p,r){m.position.copy(p);m.scale.setScalar(r)}
+function renderPuppet(pp,face){
+ const J=pp.J,P=pp.P,sc=V().addVectors(J.ls,J.rs).multiplyScalar(.5),hc=V().addVectors(J.lh,J.rh).multiplyScalar(.5);
+ _u.subVectors(sc,hc).normalize();_r.subVectors(J.rs,J.ls);_r.addScaledVector(_u,-_r.dot(_u)).normalize();if(!isFinite(_r.x))_r.set(1,0,0);_f.crossVectors(_r,_u);
+ _m4.makeBasis(_r,_u,_f);P.torso.quaternion.setFromRotationMatrix(_m4);P.torso.position.lerpVectors(hc,sc,.5);P.torso.scale.set(1.25,Math.max(.6,sc.distanceTo(hc)/.52),.72);
+ P.shorts.quaternion.copy(P.torso.quaternion);P.shorts.position.copy(hc).addScaledVector(_u,-.02);P.shorts.scale.set(1,1,.74);
+ const neck=sc.clone().addScaledVector(_u,.08);segMesh(P.neck,sc,neck.clone().addScaledVector(_u,.06),.05);
+ const head=J.hd.clone();head.y=Math.max(head.y,neck.y+.14);dotMesh(P.head,head,1);P.head.scale.set(.92,1.06,1);P.hair.position.copy(head).add(V(0,.025,-face*.012));
+ segMesh(P.lu,J.ls,J.le,.058);segMesh(P.ru,J.rs,J.re,.058);segMesh(P.lf,J.le,J.lw,.045);segMesh(P.rf,J.re,J.rw,.045);dotMesh(P.le,J.le,.05);dotMesh(P.re,J.re,.05);dotMesh(P.lh,J.lw,.052);dotMesh(P.rh,J.rw,.052);
+ segMesh(P.lt,J.lh,J.lk,.075);segMesh(P.rt,J.rh,J.rk,.075);segMesh(P.ls,J.lk,J.la,.058);segMesh(P.rs,J.rk,J.ra,.058);dotMesh(P.lk,J.lk,.07);dotMesh(P.rk,J.rk,.07);
+ for(const [b,a] of [[P.lb,J.la],[P.rb,J.ra]]){b.position.set(a.x,a.y-.02,a.z+face*.06);b.rotation.set(0,0,0)}
+ pp.num.position.copy(P.torso.position).addScaledVector(_f,-.125*face).addScaledVector(_u,.05);pp.num.quaternion.copy(P.torso.quaternion);if(face>0)pp.num.rotateY(Math.PI);
+}
+/* world joints from camera pose (realistic scale, feet on the grass) */
+function camJoints(pl,anchor,out){
+ const R=pl.raw;if(!R)return false;const sw=pl.sw,sc=pl.sc,cal=pl.cal||{cx:pl.reg?pl.reg.ox+pl.reg.w/2:sc.x},S2=.46;
+ const X=clamp(anchor.x+(sc.x-cal.cx)/sw*S2*1.6,-3.4,3.4);
+ const aOk=R.la.v>.5||R.ra.v>.5,low=Math.max(R.la.v>.5?R.la.y:-1e9,R.ra.v>.5?R.ra.y:-1e9);
+ const G=aOk?low:(pl.hipsOk?pl.hc.y:sc.y+sw*1.5)+sw*2.05;
+ let jump=0;if(aOk&&cal.ay&&pl.hipsOk&&cal.hy){const hu=(cal.hy-pl.hc.y)/sw;if(hu>.18)jump=clamp((cal.ay-low)/sw*S2-.03,0,.6)}
+ const m=(p,o)=>o.set(X+(p.x-sc.x)/sw*S2,(G-p.y)/sw*S2+.07+jump,anchor.z);
+ for(const k of JKEYS)m(R[k],out[k]);
+ if(!pl.hipsOk){out.lh.set(out.ls.x+.08,out.ls.y-.55,anchor.z);out.rh.set(out.rs.x-.08,out.rs.y-.55,anchor.z)}
+ for(const [h,k,a] of [['lh','lk','la'],['rh','rk','ra']]){if(R[k].v<.4||R[a].v<.35){out[a].set(out[h].x,.07+jump,anchor.z);out[k].set(out[h].x,(out[h].y+out[a].y)/2,anchor.z)}}
+ if(R.hd.v<.5)out.hd.set((out.ls.x+out.rs.x)/2,out.ls.y+.27,anchor.z);
+ for(const k of JKEYS)out[k].y=Math.max(out[k].y,.04);
+ return true;
+}
+/* procedural body for keyboard / touch / gamepad */
+const KB={x:0,act:null,t:0,side:1};
+function keyJoints(anchor,out,dt){
+ if(S.mode==='jug'&&B.live){KB.x+=(clamp(B.p.x-anchor.x-.17,-2.5,2.5)-KB.x)*damp(9,dt);KB.side=1}
+ const x=anchor.x+KB.x,z=anchor.z;KB.t+=dt;const a=KB.act,k=a?clamp(KB.t/(a==='head'?.55:.42),0,1):0,s=Math.sin(k*Math.PI);
+ if(a&&k>=1)KB.act=null;
+ const jump=a==='head'?s*.14:0,bob=Math.sin(S.time*5)*.01;
+ const set=(o,px,py)=>o.set(x+px,py+jump+bob,z);
+ set(out.hd,0,1.74);set(out.ls,-.21,1.47);set(out.rs,.21,1.47);set(out.le,-.3,1.2);set(out.re,.3,1.2);set(out.lw,-.32,.96);set(out.rw,.32,.96);
+ set(out.lh,-.1,.95);set(out.rh,.1,.95);set(out.lk,-.12,.52);set(out.rk,.12,.52);set(out.la,-.13,.07);set(out.ra,.13,.07);
+ if(a==='head'){out.hd.y+=s*.06;out.hd.z+=s*.3*O.face;out.le.y+=s*.25;out.re.y+=s*.25;out.lw.y+=s*.4;out.rw.y+=s*.4}
+ const legKick=(kk,aa,lift,fw)=>{out[kk].y+=s*lift*.55;out[kk].x+=KB.side*s*.03;out[aa].y+=s*lift;out[aa].x+=KB.side*s*.05;out[aa].z+=s*fw*O.face;out[kk].z+=s*fw*.5*O.face};
+ if(a==='foot')legKick(KB.side>0?'rk':'lk',KB.side>0?'ra':'la',.8,.34);
+ if(a==='knee'){const kk=KB.side>0?'rk':'lk';legKick(kk,KB.side>0?'ra':'la',.42,.1);out[kk].y+=s*.25;out[kk].z+=s*.28*O.face}
+ return true;
+}
+function keyAct(t){if(!OUT()||S.state!=='play'||KB.act)return;KB.act=t;KB.t=0;if(t==='foot'&&S.mode!=='jug'){const b=B.p.x-(O.anchor.x+KB.x);KB.side=b>=0?1:-1}}
+/* game state for these modes */
+const O={active:false,anchor:V(0,0,7.5),face:-1,pi:0,J:null,parts:[],touches:0,lastTouch:{},bounce:0,shotType:'',hand:false,pts:[0,0],miss:[0,0],serves:0,best:0,att:[0,0],bestA:[0,0],serveKind:'head',controlled:false,touchedBy:''};
+function activePI(){return S.players===2?(S.mode==='t21'?S.sh:O.pi):0}
+function partList(J,f){
+ const sc=V().addVectors(J.ls,J.rs).multiplyScalar(.5),hc=V().addVectors(J.lh,J.rh).multiplyScalar(.5),foot=a=>V(a.x,a.y-.01,a.z+f*.07);
+ return [{k:'head',a:J.hd,b:J.hd,r:.13,j:'hd'},{k:'chest',a:sc.clone().lerp(hc,.15),b:sc.clone().lerp(hc,.6),r:.15,j:'ls'},
+  {k:'thigh',a:J.lh,b:J.lk,r:.085,j:'lk'},{k:'thigh',a:J.rh,b:J.rk,r:.085,j:'rk'},{k:'knee',a:J.lk,b:J.lk,r:.095,j:'lk'},{k:'knee',a:J.rk,b:J.rk,r:.095,j:'rk'},
+  {k:'shin',a:J.lk,b:J.la,r:.07,j:'la'},{k:'shin',a:J.rk,b:J.ra,r:.07,j:'ra'},{k:'foot',a:foot(J.la),b:foot(J.la),r:.11,j:'la'},{k:'foot',a:foot(J.ra),b:foot(J.ra),r:.11,j:'ra'},
+  {k:'hand',a:J.le,b:J.lw,r:.055,j:'lw'},{k:'hand',a:J.re,b:J.rw,r:.055,j:'rw'}];
+}
+function updPuppet(dt){
+ if(!O.active)return;const pi=activePI(),pp=PUP[pi];O.J=pp.J;
+ const tgt=O.tgt||(O.tgt={});for(const k of JKEYS)tgt[k]=tgt[k]||V();
+ const ok=S.input==='cam'?(performance.now()-PL[pi].lastSeen<700&&camJoints(PL[pi],O.anchor,tgt)):keyJoints(O.anchor,tgt,dt);
+ if(!pp.init){for(const k of JKEYS){pp.J[k].copy(tgt[k]);pp.Jp[k].copy(tgt[k])}pp.init=true}
+ const d=damp(S.input==='cam'?24:40,dt);
+ for(const k of JKEYS){pp.Jp[k].copy(pp.J[k]);if(ok)pp.J[k].lerp(tgt[k],d);const v=V().subVectors(pp.J[k],pp.Jp[k]).multiplyScalar(1/Math.max(dt,1e-3));pp.JV[k].lerp(v,.5)}
+ renderPuppet(pp,O.face);
+ const easy=S.easy?1.25:1;O.parts=partList(pp.J,O.face).map(p=>({...p,r:p.k==='hand'?p.r:p.r*easy,v:pp.JV[p.j]}));
+}
+const ZO=()=>S.input==='cam'?0:.32;
+function isActive(s){const sp=s.v.length(),up=s.v.y;
+ if(s.k==='head')return sp>.35;if(s.k==='foot'||s.k==='shin')return up>.6||sp>1.2;if(s.k==='knee'||s.k==='thigh')return up>.5;if(s.k==='chest')return S.mode==='t21'||up>.4;return false}
+function bodyStep(p,v,h){
+ if(!O.active||!O.parts.length||S.phase!=='aim'||O.dead)return;
+ const pz=O.anchor.z+O.face*ZO();
+ if(S.mode==='jug'||O.controlled){v.z+=((pz-p.z)*7-v.z*1.5)*h;if(S.mode==='jug'){const tx=S.input==='cam'?O.J.hd.x:O.anchor.x+KB.x+.17;v.x+=((tx-p.x)*1.2-v.x*.25)*h}}
+ for(const s of O.parts){const hit=segHit(p,s.a,s.b,s.r);if(!hit)continue;
+  const n=V().subVectors(p,hit.c);if(n.lengthSq()<1e-8)n.set(0,1,0);n.normalize();
+  const rel=V().subVectors(v,s.v),vn=rel.dot(n);if(vn>=0)continue;
+  if(s.k==='hand'){if(S.mode==='jug'&&O.touches===0)continue;handball();return}
+  if(!isActive(s)){rel.addScaledVector(n,-1.15*vn);v.copy(rel).add(s.v);v.z+=O.face*.9;v.x+=p.x>=s.a.x?.45:-.45;p.copy(hit.c).addScaledVector(n,s.r+BR+.004);O.dead=true;AC.kick(.12);
+   say(S.mode==='jug'?pick(['Мяч просто упал на ногу.','Нужно подбить мяч, а не подставить.']):pick(['Мяч отскочил — нужно ударить!','Без удара мяч не полетит.']));return}
+  const e={head:.55,chest:.22,knee:.6,thigh:.4,foot:.62,shin:.5}[s.k];
+  rel.addScaledVector(n,-(1+e)*vn);v.copy(rel).add(s.v);p.copy(hit.c).addScaledVector(n,s.r+BR+.004);
+  onTouch(s,p,v);break}
+}
+function handball(){if(S.phase==='result')return;flash('РУКА!','игра рукой — нарушение','bad',1.6);say('Рука! Это нарушение.');AC.ooh();outResult('hand')}
+function onTouch(s,p,v){
+ const now=performance.now();if(now-(O.lastTouch[s.k]||0)<130)return;O.lastTouch[s.k]=now;AC.kick(.35);
+ if(S.mode==='jug'){
+  if(v.y<2.9)v.y=2.9+Math.min(2.2,Math.max(0,s.v.y)*.35);{const T=2*v.y/G,tx=S.input==='cam'?O.J.hd.x:O.anchor.x+.17;v.x=clamp(v.x*.15+(tx-p.x)/T+rand(-.1,.1),-1,1);v.z=(O.anchor.z+O.face*ZO()-p.z)/T}
+  O.touches++;$('sc').textContent=String(O.touches);
+  if(O.touches===21){flash('21!','чеканка засчитана','good',1.8);AC.cheer();crowdU.uJump.value=1;boom(p.clone(),70,5);say('Двадцать одно! Отличная чеканка!')}
+  else if(O.touches%10===0){say(O.touches+' касаний!');crowdU.uJump.value=.5}
+  return}
+ // «21»: chest / soft thigh = control, other parts = shot toward the goal
+ const sp=s.v.length();
+ if(s.k==='chest'||s.k==='thigh'||s.k==='knee'){v.set(v.x*.25,clamp(Math.max(v.y,2.2),2.2,3.4),0);O.controlled=true;O.bounce=0;if(!O.saidCtl){say(s.k==='chest'?'Принял грудью!':s.k==='knee'?'Обработал коленом!':'Обработал бедром!');O.saidCtl=true}return}
+ if(S.phase!=='aim')return;
+ const head=s.k==='head',power=head?clamp(8.5+sp*1.3+(O.jumping?3:0),9,17):clamp(10+sp*2.1,11,27);
+ const off=p.x-s.a.x;
+ const tx=clamp(p.x*.35+s.v.x*.45+off*7+rand(-.5,.5),-4.6,4.6),ty=head?clamp(1.15+s.v.y*.25+(p.y-s.a.y)*5,.1,3.1):clamp(.35+Math.max(0,v.y)*.18+sp*.04,.1,3.3);
+ const spin=V(rand(-20,-8),clamp(-s.v.x*6,-25,25),0);B.spin.copy(spin);B.noAero=false;
+ const target=V(tx,ty,0);B.v.copy(solveShot(p.clone(),target,power,spin));
+ O.shotType=head?'head':O.bounce>0?'half':'volley';B.touched=false;B.crossed=false;B.inGoal=false;B.post=false;B.caught=null;B.t=0;B.shooter='you';
+ S.phase='flight';S.t=0;AC.kick(clamp(power/24,.3,1));
+ if(S.turn==='shoot')planCpuKeeper(target,power);
+ say(head?pick(['Удар головой!','Головой!','Вот это прыжок!']):O.shotType==='volley'?pick(['Удар с лёта!','С лёта!']):'Бьёт!');
+}
+function serve(){
+ const side=O.serves%2?1:-1,kind=Math.random()<.5?'head':'volley';O.serveKind=kind;O.bounce=0;O.controlled=false;O.dead=false;O.saidCtl=false;O.shotType='';O.lastTouch={};
+ const J=PUP[activePI()].J,ax=(J.hd&&J.hd.x)||O.anchor.x;
+ const pz=O.anchor.z+O.face*ZO(),T=kind==='head'?V(ax+rand(-.12,.12),(J.hd?J.hd.y:1.72)+.06,pz):V(ax+rand(.15,.4)*(Math.random()<.5?-1:1),rand(.55,.85),pz);
+ const p0=V(side*13,.35,O.anchor.z+rand(-1.5,1.5)),Tf=S.easy?1.7:1.35;
+ B.p.copy(p0);B.v.set((T.x-p0.x)/Tf,(T.y-p0.y+.5*G*Tf*Tf)/Tf,(T.z-p0.z)/Tf);B.spin.set(0,0,0);B.noAero=true;B.live=true;B.t=0;
+ Object.assign(B,{touched:false,crossed:false,inGoal:false,post:false,caught:null,res:null,shooter:''});
+ AC.kick(.5);setTip(kind==='head'?'Навес на голову — бей головой (3 очка)':'Мяч на ногу — бей с лёта (2 очка) или прими грудью');
+}
+function dropBall(){const J=PUP[activePI()].J;B.p.set((J.ra&&J.ra.x||O.anchor.x)+.05,1.95,O.anchor.z+O.face*ZO());O.dead=false;B.v.set(0,0,0);B.spin.set(0,0,0);B.noAero=true;B.live=true;B.t=0;O.touches=0;O.bounce=0;O.lastTouch={};Object.assign(B,{touched:false,crossed:true,inGoal:false,post:false,caught:null,res:null});$('sc').textContent='0'}
+function startOutfield(){
+ Object.assign(S,{state:'play',turn:S.mode==='t21'?(S.players===2?'duo':'shoot'):'none',sh:0});
+ Object.assign(O,{active:true,pts:[0,0],miss:[0,0],serves:0,att:[0,0],bestA:[0,0],pi:0,touches:0});
+ O.anchor.set(0,0,S.mode==='t21'?7.2:9);O.face=S.mode==='t21'?-1:1;KB.x=0;KB.act=null;
+ show(null);$('hud').classList.add('on');camEl.classList.remove('big');if(S.input==='cam')camEl.classList.add('on');camEl.classList.toggle('duo',S.players===2&&S.input==='cam');
+ $('touch').classList.toggle('on',coarse&&S.input!=='cam');$('outBtns').classList.toggle('on',coarse&&S.input!=='cam');$('power').classList.remove('on');$('shootBtn').classList.remove('on');
+ for(const m of [striker,youStriker,...SM,...KMOD,cpuKeeper])m.root.visible=false;aimRing.visible=false;
+ AC.ambience(.07);outPrep();
+}
+function outPrep(){
+ S.phase='prep';S.t=0;B.live=false;B.p.set(0,-5,0);Object.assign(kC,newK());Object.assign(kY,newK());cpuPlan.decided=false;cpuPlan.early=false;
+ const pi=activePI();PUP.forEach((p,i)=>{p.g.visible=i===pi;if(i!==pi)p.init=false});
+ if(S.mode==='t21'){if(S.players===2){KMOD[1-S.sh].root.visible=true;KMOD[S.sh].root.visible=false}else cpuKeeper.root.visible=true}
+ const who=S.players===2?`Игрок ${pi+1}`:'';
+ if(S.mode==='t21')flash(who?who+' атакует':'«21»',S.players===2?`Игрок ${2-pi} в воротах · до 21 очка`:`очки ${O.pts[0]} из 21 · промахов ${O.miss[0]} из 5`,'',1.3);
+ else flash(who?who+' чеканит':'Чеканка',`попытка ${O.att[pi]+1} из 3 · цель 21 касание`,'',1.4);
+ setTip(S.mode==='jug'?(S.input==='cam'?'Мяч упадёт перед тобой — набивай ногой, коленом, головой. Руками нельзя':'Пробел — нога, ↓ — колено, ↑ — голова, ←→ — шаг'):S.input==='cam'?'Бей с лёта ногой или головой, можно принять грудью':'Пробел — удар ногой, ↑ — голова, ↓ — колено, ←→ — шаг');
+ $('camL').textContent='Игрок 1 · '+(pi===0?(S.mode==='t21'?'атака':'чеканит'):(S.mode==='t21'?'вратарь':'ждёт'));$('camR').textContent='Игрок 2 · '+(pi===1?(S.mode==='t21'?'атака':'чеканит'):(S.mode==='t21'?'вратарь':'ждёт'));
+ updBoardOut();
+}
+function updBoardOut(){
+ if(S.mode==='jug'){$('tA').textContent=S.players===2?'Игрок '+(O.pi+1):'Касания';$('tB').textContent='Рекорд '+Math.max(O.bestA[0],O.bestA[1],S.best.jug||0);$('sc').textContent=String(O.touches);$('dA').innerHTML='';$('dB').innerHTML='';return}
+ if(S.players===2){$('tA').textContent='Игрок 1';$('tB').textContent='Игрок 2';$('sc').textContent=O.pts[0]+' : '+O.pts[1];$('dA').innerHTML='';$('dB').innerHTML=''}
+ else{$('tA').textContent='Очки';$('tB').textContent='Промахи';$('sc').textContent=O.pts[0]+' / 21';$('dA').innerHTML='';$('dB').innerHTML=Array.from({length:5},(_,i)=>`<i class="${i<O.miss[0]?'m':''}"></i>`).join('')}
+}
+function outResult(kind){
+ if(S.phase==='result')return;S.phase='result';S.t=0;const pi=activePI();
+ if(S.mode==='jug'){O.att[pi]++;O.bestA[pi]=Math.max(O.bestA[pi],O.touches);if(kind!=='hand'){flash(String(O.touches),O.touches>=21?'касаний — супер!':'касаний',O.touches>=21?'good':'gold',1.8);say(O.touches>=21?`${O.touches} касаний, браво!`:`Мяч упал. ${O.touches} касаний.`)}updBoardOut();return}
+ const ap=S.players===2?S.sh:0;let pts=0;
+ if(kind==='goal'){pts=O.shotType==='head'?3:O.shotType==='volley'?2:1;O.pts[ap]+=pts;S.slow=.9;flash('+'+pts,O.shotType==='head'?'гол головой!':O.shotType==='volley'?'гол с лёта!':'гол после отскока',pts>1?'good':'gold');AC.cheer();crowdU.uJump.value=1;boom(V(B.p.x,B.p.y,-.5),100,7);say(O.shotType==='head'?'Гол головой! Три очка!':O.shotType==='volley'?'Гол с лёта! Два очка!':'Гол! Одно очко.')}
+ else{if(S.players!==2)O.miss[0]++;if(kind==='save'){flash(B.caught?'ПОЙМАЛ':'СЕЙВ',S.players===2?`Игрок ${2-ap} отбил`:'вратарь отбил','bad');AC.ooh();say(pick(['Вратарь на месте!','Какой сейв!']))}else if(kind!=='hand'){flash(B.post?'ШТАНГА!':kind==='over'?'ВЫШЕ':'МИМО','без очков','bad');AC.ooh();say(B.post?'Штанга!':'Мимо ворот.')}}
+ O.serves++;updBoardOut();
+}
+function outNext(){
+ const pi=activePI();
+ if(S.mode==='jug'){const done=S.players===2?(O.att[0]>=3&&O.att[1]>=3):O.att[0]>=3;if(done)return endOutfield();if(S.players===2)O.pi=O.att[0]>O.att[1]?1:0;return outPrep()}
+ if(O.pts[0]>=21||O.pts[1]>=21||(S.players!==2&&O.miss[0]>=5))return endOutfield();
+ if(S.players===2)S.sh=1-S.sh;outPrep();
+}
+function endOutfield(){
+ O.active=false;PUP.forEach(p=>{p.g.visible=false;p.init=false});S.state='over';$('hud').classList.remove('on');$('touch').classList.remove('on');$('outBtns').classList.remove('on');camEl.classList.remove('on');AC.ambience(.03);
+ const b=S.best;let title,score,stats,rec=false;
+ if(S.mode==='jug'){if(S.players===2){const w=O.bestA[0]===O.bestA[1]?0:O.bestA[0]>O.bestA[1]?1:2;title=w?`Победил Игрок ${w}!`:'Ничья';score=O.bestA[0]+' : '+O.bestA[1];stats=[['Лучшая попытка Игрока 1',O.bestA[0]],['Лучшая попытка Игрока 2',O.bestA[1]],['Цель',21],['Рекорд',Math.max(b.jug||0,O.bestA[0],O.bestA[1])]];if(Math.max(O.bestA[0],O.bestA[1])>(b.jug||0)){b.jug=Math.max(O.bestA[0],O.bestA[1]);rec=true}}
+  else{title=O.bestA[0]>=21?'21 есть!':'Лучшая попытка';score=String(O.bestA[0]);if(O.bestA[0]>(b.jug||0)){b.jug=O.bestA[0];rec=true}stats=[['Лучшая попытка',O.bestA[0]],['Попыток',3],['Цель',21],['Рекорд',b.jug||0]]}}
+ else if(S.players===2){const w=O.pts[0]>=21?1:2;title=`Победил Игрок ${w}!`;score=O.pts[0]+' : '+O.pts[1];stats=[['Очки Игрока 1',O.pts[0]],['Очки Игрока 2',O.pts[1]],['Навесов',O.serves],['Гол головой','3 очка']];AC.cheer();boom(V(0,1.5,2),160,9)}
+ else{const win=O.pts[0]>=21;title=win?'21 очко!':'Игра окончена';score=O.pts[0]+' / 21';if(win&&(!b.t21||O.serves<b.t21)){b.t21=O.serves;rec=true}stats=[['Очки',O.pts[0]],['Навесов',O.serves],['Промахов',O.miss[0]],['Рекорд (навесов до 21)',b.t21||'—']];if(win){AC.cheer();boom(V(0,1.5,2),160,9)}}
+ store.set('best',b);$('oTitle').textContent=title;$('oScore').textContent=score;$('oRec').textContent=rec?'Новый рекорд!':'';$('oStats').innerHTML=stats.map(([a,v])=>`<div><b>${v}</b><span>${a}</span></div>`).join('');show('over');
+ say(title);
+}
+function updOutfield(dt){
+ if(S.phase==='prep'&&S.t>(S.mode==='jug'?2:1.1)){S.t=0;S.phase='aim';AC.whistle();if(S.mode==='jug')dropBall();else serve()}
+ else if(S.phase==='aim'){
+  if(S.mode==='jug'){if(O.bounce>0||(B.p.y<=BR+.02&&B.t>.3))outResult('drop')}
+  else if(O.bounce>=2||B.t>5||(Math.abs(B.p.x)>9&&B.p.x*B.v.x>0&&B.t>.6)||B.p.z>15)outResult('miss')}
+ else if(S.phase==='flight'&&S.mode==='t21'){const p=B.p,v=B.v,sp=v.length();
+  if(B.inGoal)outResult('goal');else if(B.crossed)outResult(p.y>GH?'over':'miss');else if(B.caught&&B.t>.25)outResult('save');else if(B.touched&&!B.caught&&(v.z>.5||sp<1.5))outResult('save');else if(B.t>4||(sp<.6&&B.t>.8))outResult('miss')}
+ else if(S.phase==='result'&&S.t>2.1)outNext();
+ if(S.input!=='cam'&&S.phase!=='result'){const a=S.players===2&&S.mode==='t21'?kWASD():keyAxis(),pd=pads[activePI()]||pad;KB.x=clamp(KB.x+(a.x+pd.x)*2.6*dt,-2.5,2.5)}
+ const lost=S.input==='cam'&&performance.now()-PL[activePI()].lastSeen>800;$('warn').style.display=lost?'block':'none';if(lost)$('warn').textContent=(S.players===2?`Игрок ${activePI()+1}: `:'')+'не вижу тебя целиком — встань в 2–3 метрах, чтобы были видны ноги';
+ if(O.J&&O.J.hd)O.jumping=O.J.hd.y>1.95;
+}
+/* commentator: captions + browser voice */
+const COMM={on:store.get('comm',true),last:0};
+function say(t){if(!COMM.on||!t)return;const c=$('comm');c.textContent=t;c.classList.add('on');clearTimeout(say.tm);say.tm=setTimeout(()=>c.classList.remove('on'),2600);
+ try{if('speechSynthesis' in window&&performance.now()-COMM.last>900){COMM.last=performance.now();const u=new SpeechSynthesisUtterance(t);u.lang='ru-RU';u.rate=1.1;const vs=speechSynthesis.getVoices(),v=vs.find(x=>/^ru/i.test(x.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}}catch(e){}}
 
 /* ---------- ui wiring ---------- */
 const muteIcos={on:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',off:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l6 6M22 9l-6 6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'};
 function toggleMute(){AC.init();AC.setMute(!AC.muted);$('muteIco').innerHTML=AC.muted?muteIcos.off:muteIcos.on}
 $('muteIco').innerHTML=AC.muted?muteIcos.off:muteIcos.on;
-$('mShoot').onclick=()=>setMode('shoot');$('mKeep').onclick=()=>setMode('keep');$('mKick').onclick=()=>setMode('kick');$('mDuo').onclick=()=>setMode('duo');
+$('mShoot').onclick=()=>setMode('shoot');$('mKeep').onclick=()=>setMode('keep');$('mKick').onclick=()=>setMode('kick');$('m21').onclick=()=>setMode('t21');$('mJug').onclick=()=>setMode('jug');$('pl1').onclick=()=>setPlayers(1);$('pl2').onclick=()=>setPlayers(2);
+const commTxt=()=>{$('bComm').textContent='Комментатор: '+(COMM.on?'вкл':'выкл')};commTxt();$('bComm').onclick=()=>{COMM.on=!COMM.on;store.set('comm',COMM.on);commTxt();if(COMM.on)say('Комментатор на месте!');else try{speechSynthesis.cancel()}catch(e){}};
+document.querySelectorAll('#outBtns button').forEach(b=>b.addEventListener('pointerdown',e=>{e.stopPropagation();AC.init();keyAct(b.dataset.a)}));
 $('dEasy').onclick=()=>setDiff(true);$('dPro').onclick=()=>setDiff(false);
 $('bCam').onclick=()=>{AC.init();AC.resume();AC.ambience(.05);startCam()};
 $('bKeys').onclick=()=>{AC.init();AC.resume();stopCam();S.input='keys';startMatch()};
