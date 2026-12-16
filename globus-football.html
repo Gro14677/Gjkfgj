@@ -173,7 +173,7 @@ h1{font:clamp(36px,9vw,66px)/1 var(--f1);margin:0;text-shadow:0 6px 30px rgba(0,
     </div>
     <p class="muted" id="kHelp"></p>
     <p class="muted" id="best"></p>
-    <p class="muted" style="font-size:11px;opacity:.6">Трава: qubodup, OpenGameArt (CC BY 3.0). Небо: Poly Haven (CC0).</p>
+    <p class="muted" style="font-size:11px;opacity:.6">Трава: qubodup, OpenGameArt (CC BY 3.0). Небо: Poly Haven (CC0). Движения игроков: Mixamo.</p>
   </div></div>
 </section>
 
@@ -443,6 +443,7 @@ function bodyGeometry(){const P=[],N=[],UV=[],SI=[],SW=[],RG=[],ID=[];const NS=2
     const x=cx+sa*r[1],z=(r[7]||0)+ca*r[2]+zo,v=kit?(r[0]-kit[0])/(kit[1]-kit[0]):r[0];
     push(x,r[0],z,sa/r[1]*.1,dr/dy*.6,ca/r[2]*.1,s/NS,v,r[4],RGN[r[3]])}});
   for(let i=0;i<rings.length-1;i++)for(let s=0;s<NS;s++){const a=base+i*(NS+1)+s,b=a+1,c=a+NS+1,d=c+1;ID.push(a,c,b,b,c,d)}
+  if(opt.capTop!==false){const r=rings[0],ci=P.length/3;push(cx,r[0]+.005,r[7]||0,0,1,0,.5,1,r[4],RGN[r[3]]);for(let s=0;s<NS;s++)ID.push(base+s+1,ci,base+s)}
   if(opt.capBot){const r=rings[rings.length-1],ci=P.length/3;push(cx,r[0]-(opt.capBot||0),r[7]||0,0,-1,0,.5,0,r[4],RGN[r[3]]);const rb=base+(rings.length-1)*(NS+1);for(let s=0;s<NS;s++)ID.push(rb+s,ci,rb+s+1)}}
  function rigid(g,bone,rg,off){const gg=g.index?g.toNonIndexed():g,p=gg.attributes.position,n=gg.attributes.normal,u=gg.attributes.uv,base=P.length/3;
   for(let i=0;i<p.count;i++){push(p.getX(i)+off[0],p.getY(i)+off[1],p.getZ(i)+off[2],n.getX(i),n.getY(i),n.getZ(i),u?u.getX(i):0,u?u.getY(i):0,[[bone,1]],RGN[rg]);ID.push(base+i)}}
@@ -541,8 +542,8 @@ function makeRig(){const o=n=>{const b=new THREE.Bone();b.name=n;return b};
 function paintPlayer(i,c){const p=ALL[i];if(!p)return;const R=p.R,u=R.mat.userData.u.uCols.value,h=n=>new THREE.Color(n);
  u[0].copy(h(c.skin));u[1].copy(h(c.shirt));u[2].copy(h(c.shorts));u[3].copy(h(c.socks));u[4].copy(h(c.boot));u[5].copy(h(c.gk?c.shirt:c.skin));u[6].copy(h(c.gk?c.glove:c.skin));u[7].copy(h(c.shirt));u[8].copy(h(c.band||c.socks));
  if(R.mat.userData.u.uKit.value)R.mat.userData.u.uKit.value.dispose();const kt=kitTexture(c,p.name);kt.anisotropy=4;R.mat.userData.u.uKit.value=kt;
- if(!R.faceDone){R.hmat.map=faceTexture(c);R.hmat.needsUpdate=true;R.faceDone=true}R.hmat.userData.u.uHair.value.copy(h(c.hair))}
-function writeRig(i,R,visible){R.mesh.visible=visible}
+ if(!R.faceDone){R.hmat.map=faceTexture(c);R.hmat.needsUpdate=true;R.faceDone=true}R.hmat.userData.u.uHair.value.copy(h(c.hair));if(p.M)paintMoc(p,c)}
+function writeRig(i,R,visible){const p=ALL[i];R.mesh.visible=visible&&!(p&&p.M);if(p&&p.M)p.M.root.visible=visible}
 function flushRigs(){}
 
 /* ---------- pose system ---------- */
@@ -611,6 +612,135 @@ function applyPose(p,dt){const R=p.R;
  R.thL.rotation.set(P[JI.thLx],0,P[JI.thLz]);R.thR.rotation.set(P[JI.thRx],0,P[JI.thRz]);R.shL.rotation.set(P[JI.shLx],0,0);R.shR.rotation.set(P[JI.shRx],0,0);R.ftL.rotation.set(P[JI.ftLx]-P[JI.shLx]*.3,0,0);R.ftR.rotation.set(P[JI.ftRx]-P[JI.shRx]*.3,0,0)}
 const _wp=V();
 function boneWorld(p,b,off){const o=p.R[b];_wp.set(0,off||0,0);return o.localToWorld(_wp.clone())}
+
+/* ---------- motion-captured footballers (Mixamo rig + clips, assets/footballer.fbm) ---------- */
+const MOC={ready:false,J:null,NB:0,geo:null,inv:null,clips:{},bi:{},mir:null,rest:null};
+// clip meta: cycle = metres per loop, ph = left-foot-down phase, cy = loops in the file
+const LOCO={jog:{D:2.11,ph:.32},run:{D:2.9,ph:.375},sprint:{D:3.15,ph:.32},dribble:{D:2.45,ph:.30,cy:2},jog_back:{D:1.85,ph:.66},
+ strafe_l:{D:1.95,ph:.47},strafe_r:{D:1.76,ph:.04},gk_side_l:{D:1.23,ph:.19},gk_side_r:{D:1.52,ph:.06}};
+// one-shots: [start, contact, end] in clip seconds
+const SHOT={pass:[.18,.43,1.05],shot:[.42,.73,1.25],shot_run:[.15,.47,1.05],chip:[.22,.5,1.15],gk_dropkick:[1.65,2.1,2.75],
+ header:[.9,1.13,1.75],slide:[.15,.5,1.65],gk_dive_l:[.5,1.1,2.45],gk_dive_r:[.42,1.02,2.3],gk_catch:[.1,.4,1.0],gk_catch_low:[.45,.85,1.6],
+ gk_catch_high:[.3,.83,1.6],throwin:[.8,1.35,2.0],gk_throw:[1.0,1.55,2.3],gk_roll:[.55,1.13,1.9],chest:[.12,.45,1.1],fall_run:[.5,1.1,2.65],stumble:[.38,.6,1.0]};
+function loadMoc(){return fetch('assets/footballer.fbm').then(r=>{if(!r.ok)throw new Error('fbm '+r.status);return r.arrayBuffer()}).then(ab=>{
+ const dv=new DataView(ab),jl=dv.getUint32(4,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,jl))),base=8+jl;
+ const A=(T,o,n)=>new T(ab.slice(base+o,base+o+n*T.BYTES_PER_ELEMENT));
+ const m=J.mesh,nv=m.nv,g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.BufferAttribute(A(Float32Array,m.pos,nv*3),3));
+ const n8=A(Int8Array,m.nrm,nv*4),nf=new Float32Array(nv*3);for(let i=0;i<nv;i++){nf[i*3]=n8[i*4]/127;nf[i*3+1]=n8[i*4+1]/127;nf[i*3+2]=n8[i*4+2]/127}
+ g.setAttribute('normal',new THREE.BufferAttribute(nf,3));g.setAttribute('uv',new THREE.BufferAttribute(A(Float32Array,m.uv,nv*2),2));
+ g.setAttribute('skinIndex',new THREE.BufferAttribute(A(Uint8Array,m.si,nv*4),4));g.setAttribute('skinWeight',new THREE.BufferAttribute(A(Uint8Array,m.sw,nv*4),4,true));
+ g.setIndex(new THREE.BufferAttribute(A(Uint16Array,m.idx,m.ni),1));g.computeBoundingSphere();
+ const NB=J.bones.length,inv=A(Float32Array,J.inv,NB*16);MOC.inv=J.bones.map((b,i)=>new THREE.Matrix4().fromArray(inv,i*16));
+ J.bones.forEach((b,i)=>MOC.bi[b.n]=i);MOC.mir=J.bones.map(b=>{const o=b.n.startsWith('Left')?'Right'+b.n.slice(4):b.n.startsWith('Right')?'Left'+b.n.slice(5):b.n;return MOC.bi[o]});
+ MOC.rest=new Float32Array(NB*4);J.bones.forEach((b,i)=>MOC.rest.set(b.q,i*4));
+ for(const k in J.clips){const c=J.clips[k],q16=A(Int16Array,c.q,c.nf*NB*3),q=new Float32Array(c.nf*NB*4),hy=A(Int16Array,c.hy,c.nf),h=new Float32Array(c.nf);
+  for(let i=0,j=0;i<c.nf*NB;i++,j+=4){const x=q16[i*3]/32767,y=q16[i*3+1]/32767,z=q16[i*3+2]/32767;q[j]=x;q[j+1]=y;q[j+2]=z;q[j+3]=Math.sqrt(Math.max(0,1-x*x-y*y-z*z))}
+  for(let i=0;i<c.nf;i++)h[i]=hy[i]/1000;MOC.clips[k]={nf:c.nf,dur:(c.nf-1)/J.fps,q,h}}
+ MOC.clips.stumble=MOC.clips.fall_run;
+ MOC.J=J;MOC.NB=NB;MOC.geo=g;MOC.hips=MOC.bi.Hips;MOC.hipRest=J.bones[MOC.bi.Hips].pos;MOC.ready=true;return true})}
+function mocMaterial(){const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,metalness:0});
+ m.userData.u={uCols:{value:Array.from({length:10},()=>new THREE.Color())},uKit:{value:null},uFace:{value:null}};
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,m.userData.u);
+  s.vertexShader='varying vec2 vAuv;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvAuv=uv;');
+  s.fragmentShader='uniform vec3 uCols[10];uniform sampler2D uKit;uniform sampler2D uFace;varying vec2 vAuv;\n'+s.fragmentShader
+   .replace('#include <color_fragment>',`#include <color_fragment>
+int rg=int(vAuv.x*16.);vec3 cc=uCols[0];float rough=.82;
+if(vAuv.y>.74&&vAuv.x<.5){vec2 k=vec2(vAuv.x*2.,(vAuv.y-.75)*4.);cc=texture2D(uKit,k).rgb;cc*=1.-.05*sin(k.x*180.)*sin(k.y*90.);rg=7;}
+else if(vAuv.y>.86&&vAuv.x>=.5&&vAuv.x<.75){cc=texture2D(uFace,vec2((vAuv.x-.5)*4.,(vAuv.y-.875)*8.)).rgb;rg=0;}
+else{for(int i=0;i<10;i++){if(i==rg)cc=uCols[i];}}
+if(rg==9)cc*=.85+.15*sin(vAuv.y*900.);
+rough=rg==4?.32:rg==0?.55:rg==6?.6:rg==9?.85:.82;
+diffuseColor.rgb=cc;`)
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=rough;')};
+ m.customProgramCacheKey=()=>'fbmoc';return m}
+function makeMocRig(){const J=MOC.J,root=new THREE.Group();
+ const bones=J.bones.map(b=>{const o=new THREE.Bone();o.name=b.n;o.position.fromArray(b.pos);o.quaternion.fromArray(b.q);return o});
+ bones.forEach((o,i)=>{const p=J.bones[i].p;if(p>=0)bones[p].add(o);else root.add(o)});
+ const mat=mocMaterial(),mesh=new THREE.SkinnedMesh(MOC.geo,mat);mesh.frustumCulled=false;mesh.castShadow=true;root.add(mesh);
+ root.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(bones,MOC.inv.map(m=>m.clone())),new THREE.Matrix4());
+ scene.add(root);const B={};bones.forEach(b=>B[b.name]=b);
+ return {root,mesh,mat,bones,B,acc:new Float32Array(MOC.NB*4),one:new Float32Array(MOC.NB*4),ph:Math.random(),it:Math.random()*8,w:{},sh:null,lastAn:null,off:V(),hy:0}}
+function paintMoc(p,c){const M_=p.M;if(!M_)return;const u=M_.mat.userData.u,h=n=>new THREE.Color(n),U=u.uCols.value;
+ U[0].copy(h(c.skin));U[1].copy(h(c.shirt));U[2].copy(h(c.shorts));U[3].copy(h(c.socks));U[4].copy(h(c.boot));U[5].copy(h(c.gk?c.shirt:c.skin));U[6].copy(h(c.gk?c.glove:c.skin));U[7].copy(h(c.shirt));U[8].copy(h(c.band||c.socks));U[9].copy(h(c.hair));
+ u.uKit.value=p.R.mat.userData.u.uKit.value;u.uFace.value=p.R.hmat.map}
+function upgradeRigs(){if(!MOC.ready)return;for(const p of ALL){if(p.M)continue;p.M=makeMocRig();paintMoc(p,p.cfg);p.R.mesh.visible=false}}
+/* sampling */
+const _sq=new Float32Array(4);
+function sampleInto(acc,clip,t,w,mir,first){const C=MOC.clips[clip],NB=MOC.NB,R=MOC.rest;if(!C)return 0;
+ const f=clamp(t,0,C.dur)*30,i0=Math.min(C.nf-1,Math.floor(f)),i1=Math.min(C.nf-1,i0+1),u=f-i0,q=C.q;
+ for(let b=0;b<NB;b++){const sb=mir?MOC.mir[b]:b,o0=(i0*NB+sb)*4,o1=(i1*NB+sb)*4;
+  let d=q[o0]*q[o1]+q[o0+1]*q[o1+1]+q[o0+2]*q[o1+2]+q[o0+3]*q[o1+3];const s1=d<0?-u:u,s0=1-u;
+  let x=q[o0]*s0+q[o1]*s1,y=q[o0+1]*s0+q[o1+1]*s1,z=q[o0+2]*s0+q[o1+2]*s1,ww=q[o0+3]*s0+q[o1+3]*s1;
+  if(mir){y=-y;z=-z}
+  const a=b*4;if(first){acc[a]=x*w;acc[a+1]=y*w;acc[a+2]=z*w;acc[a+3]=ww*w}else{const dd=acc[a]*x+acc[a+1]*y+acc[a+2]*z+acc[a+3]*ww,sg=dd<0?-w:w;acc[a]+=x*sg;acc[a+1]+=y*sg;acc[a+2]+=z*sg;acc[a+3]+=ww*sg}}
+ const h=C.h,hy=h[i0]*(1-u)+h[i1]*u;return hy}
+const _locoList=[];
+function mocLoco(p,M_,dt){const acc=M_.acc;_locoList.length=0;const spd=p.spd;
+ const mv=clamp((spd-.25)/1.1,0,1);let fw=1,sd=0;if(spd>.2){const rel=Math.atan2(p.vx,p.vz)-p.yaw;fw=Math.cos(rel);sd=Math.sin(rel)}
+ const gkSide=p.gk&&p.gkReady;
+ // idle choice
+ let idle='idle';if(p.gk&&p.hold)idle='gk_hold';else if(p.celebrate)idle='celebrate';else if(gkSide)idle='gk_idle';
+ if(mv<1)_locoList.push([idle,1-mv,-1]);
+ if(mv>0){const wf=fw>0?fw*fw:0,wb=fw<0?fw*fw:0,wl=sd>0?sd*sd:0,wr=sd<0?sd*sd:0;
+  if(wf>0){const own=B.owner===p&&!p.gk;const a=clamp((spd-2.6)/2.4,0,1),b=clamp((spd-5.6)/1.4,0,1);
+   const slow=own&&spd<4.6?'dribble':'jog';
+   if(a<1)_locoList.push([slow,mv*wf*(1-a),0]);if(a>0&&b<1)_locoList.push(['run',mv*wf*a*(1-b),0]);if(b>0)_locoList.push(['sprint',mv*wf*b,0])}
+  if(wb>0)_locoList.push(['jog_back',mv*wb,0]);
+  if(wl>0)_locoList.push([gkSide?'gk_side_l':'strafe_l',mv*wl,0]);if(wr>0)_locoList.push([gkSide?'gk_side_r':'strafe_r',mv*wr,0])}
+ // phase advance: blended metres per cycle
+ let D=0,sw=0;for(const [c,w,k] of _locoList){if(k<0)continue;D+=LOCO[c].D*w;sw+=w}D=sw?D/sw:2.2;
+ M_.ph=(M_.ph+dt*spd/D)%1;M_.it+=dt;
+ let hy=0,first=true,tw=0;
+ for(const [c,w] of _locoList){if(w<=.001)continue;let t;const C=MOC.clips[c];
+  if(LOCO[c]){const L=LOCO[c],cy=L.cy||1,cd=C.dur/cy;t=((M_.ph+L.ph)%1)*cd}else t=M_.it%C.dur;
+  hy+=sampleInto(acc,c,t,w,false,first)*w;tw+=w;first=false}
+ return tw?hy/tw:MOC.hipRest[1]}
+function pickShot(p,a){// map the game's one-shot to a clip
+ const k=a.k;let c=null,mir=false;
+ if(k==='kick'){if(p.gk&&a.kind==='loft')c='gk_dropkick';else if(a.kind==='shot')c=(a.run||p.spd)>3.2?'shot_run':'shot';else if(a.kind==='loft')c='chip';else c='pass';mir=a.side>0}
+ else if(k==='header')c='header';
+ else if(k==='slide'){c='slide';mir=a.side<0}
+ else if(k==='dive'){const lz=-Math.sin(p.yaw),lx=Math.cos(p.yaw);c=(a.side*lz>0)?'gk_dive_l':'gk_dive_r';if(Math.abs(lz)<.3)c=a.side>0?'gk_dive_l':'gk_dive_r'}
+ else if(k==='save')c=a.h>.72||a.jump?'gk_catch_high':a.h<.2?'gk_catch_low':'gk_catch';
+ else if(k==='throw'){if(p.gk)c=p.pend&&p.pend.plan&&p.pend.plan.lofted?'gk_throw':'gk_roll';else c='throwin'}
+ else if(k==='chest')c='chest';
+ else if(k==='fall')c=a.big?'fall_run':'stumble';
+ if(!c)return null;const S=SHOT[c];let tc=a.tc!=null?a.tc:k==='throw'?.4:a.dur*.35;
+ if(k==='slide')tc=.25;if(k==='fall')tc=a.big?.5:.2;
+ return {c,mir,S,tc:Math.max(.02,Math.min(tc,a.dur-.05)),dur:a.dur,t:0,an:a,fade:0,k,lie:k==='dive'||k==='slide'||k==='fall'&&a.big}}
+function shotTime(sh){const S=sh.S,t=sh.t;if(t<=sh.tc)return S[0]+(S[1]-S[0])*t/sh.tc;const r=(S[2]-S[1])/Math.max(.05,sh.dur-sh.tc);return S[1]+r*(t-sh.tc)}
+const _hL=V(),_hR=V(),_pL=V(),_pR=V();
+function mocPose(p,dt){const M_=p.M;if(!M_)return;const NB=MOC.NB;
+ let hy=mocLoco(p,M_,dt);const acc=M_.acc;
+ // one-shot
+ if(p.an&&p.an!==M_.lastAn){M_.lastAn=p.an;const sh=pickShot(p,p.an);if(sh){sh.fade=M_.sh&&M_.sh.w>0?M_.sh.w*.5:0;M_.sh=sh}}
+ let sh=M_.sh,ow=0;
+ if(sh){if(p.an===sh.an){sh.t=p.an.t}else{sh.t+=dt;sh.gone=(sh.gone||0)+dt}
+  const fin=sh.lie?.1:.07,fout=sh.lie?.35:.2;
+  ow=sh.gone!=null?Math.max(0,1-sh.gone/fout)*Math.min(1,sh.fade+sh.t/fin):Math.min(1,sh.fade+sh.t/fin);
+  if(sh.gone!=null&&ow<=0){M_.sh=sh=null;ow=0}}
+ if(sh&&ow>0){const ct=shotTime(sh);let shy=sampleInto(M_.one,sh.c,ct,1,sh.mir,true);
+  if(sh.k==='header'){const j=clamp(sh.an.jump||0,0,.5),base=MOC.clips.header.h[0];shy=base+(shy-base)*(.45+j*1.6)}
+  const one=M_.one;for(let b=0;b<NB*4;b+=4){const dd=acc[b]*one[b]+acc[b+1]*one[b+1]+acc[b+2]*one[b+2]+acc[b+3]*one[b+3],l=Math.hypot(acc[b],acc[b+1],acc[b+2],acc[b+3])||1,s=dd<0?-ow:ow;
+   for(let k=0;k<4;k++)acc[b+k]=acc[b+k]/l*(1-ow)+one[b+k]*s}
+  hy=hy*(1-ow)+shy*ow}
+ const bones=M_.bones;for(let b=0;b<NB;b++){const a=b*4;bones[b].quaternion.set(acc[a],acc[a+1],acc[a+2],acc[a+3]).normalize()}
+ const hp=bones[MOC.hips];hp.position.set(MOC.hipRest[0],hy,MOC.hipRest[2]);
+ // high dives: roll the whole body about its forward axis (pivot on the ground) like the save model does
+ if(sh&&sh.k==='dive'&&p.an===sh.an){const th=clamp(1.35-Math.abs(sh.an.ang||1.4),0,.85),t=sh.t,tc=sh.tc;let e=t<tc?clamp(t/tc,0,1):clamp(1-(t-tc)/.55,0,1);e=e*e*(3-2*e);M_.roll=th*e*(sh.c==='gk_dive_l'?1:-1)}
+ else M_.roll=(M_.roll||0)*Math.exp(-6*dt);
+ M_.root.position.set(p.x,0,p.z);M_.root.rotation.set(0,p.yaw,M_.roll||0);
+ // keeper: line the gloves up with the save model (hidden physics rig) at the moment of contact
+ const gks=sh&&(sh.k==='dive'||sh.k==='save');
+ if(gks&&p.an===sh.an&&sh.t<=sh.tc+.02){M_.root.updateMatrixWorld(true);M_.B.LeftHand.getWorldPosition(_hL);M_.B.RightHand.getWorldPosition(_hR);
+  p.R.root.updateMatrixWorld(true);p.R.faL.localToWorld(_pL.set(0,-.27,0));p.R.faR.localToWorld(_pR.set(0,-.27,0));
+  _hL.add(_hR).multiplyScalar(.5);_pL.add(_pR).multiplyScalar(.5);_pL.sub(_hL);_pL.y=clamp(_pL.y,-.3,.5);if(_pL.length()>1.2)_pL.setLength(1.2);
+  let u=clamp(sh.t/sh.tc,0,1);u=u*u*(3-2*u);M_.off.copy(_pL).multiplyScalar(u)}
+ else if(gks){M_.off.y*=Math.exp(-7*dt)}
+ else M_.off.multiplyScalar(Math.exp(-3*dt));
+ M_.root.position.add(M_.off);if(M_.root.position.y<0)M_.root.position.y=0;M_.hy=hy}
+loadMoc().then(upgradeRigs).catch(e=>console.warn('mocap off',e));
 
 /* ---------- teams ---------- */
 const TEAMS=[
@@ -681,7 +811,7 @@ function startKick(pl,plan,pw=.8){
  if(pl.pend)return;const side=plan.side||(Math.random()<.75?-1:1);
  // face the kick direction
  const tg=plan.aim||plan.to&&V(plan.to.x,0,plan.to.z)||plan.point;if(tg)pl.yaw=Math.atan2(tg.x-pl.x,tg.z-pl.z);
- const tc=plan.quick?.08:.15;pl.an={k:'kick',t:0,dur:.48,tc,pw:clamp(pw,.3,1.2),side};pl.pend={t:tc-.01,plan,side};}
+ const tc=plan.quick?.08:.15;pl.an={k:'kick',t:0,dur:.48,tc,pw:clamp(pw,.3,1.2),side,kind:plan.type==='shot'?'shot':(plan.lofted||plan.type==='clear'||plan.cross)?'loft':'pass',run:pl.spd};pl.pend={t:tc-.01,plan,side};}
 function doKick(pl){const {plan,side}=pl.pend;pl.pend=null;if(B.owner&&B.owner!==pl)return;if(!B.owner&&B.p.distanceTo(V(pl.x,B.p.y,pl.z))>1.6)return;
  const from=B.p.clone();from.y=Math.max(BR,from.y);let vel,type=plan.type,to=null,spin=null;
  if(plan.type==='pass'){to=plan.to;const lead=leadPoint(pl,to,plan.lofted?'loft':'ground');
@@ -761,7 +891,7 @@ function tryTackle(p,c){if(p.cd>0||p.stun>0||p.pend||(p.an&&p.an.k==='slide'))re
  let pr=(c===M.ctrl?D().tackle:.38)*front*(slide?1.15:1)+(c.spd<1.5?.25:0);if(c.gk)pr=.05;
  if(slide){p.yaw=ang;p.an={k:'slide',t:0,dur:.9,side:Math.random()<.5?1:-1};p.slideV=6.5}else{p.yaw=ang;p.an={k:'kick',t:0,dur:.4,tc:.12,pw:.4,side:-1}}
  AC.tackle();
- if(Math.random()<pr){B.owner=null;const kick=V(Math.sin(ang),0,Math.cos(ang)).multiplyScalar(rand(3,6));kick.x+=rand(-1.5,1.5);B.v.copy(kick);B.last=p;B.type='tackle';B.intended=null;c.stun=.55;c.noCtl=.5;if(Math.random()<.35)c.an={k:'fall',t:0,dur:.8};p.noCtl=slide?.25:.05;
+ if(Math.random()<pr){B.owner=null;const kick=V(Math.sin(ang),0,Math.cos(ang)).multiplyScalar(rand(3,6));kick.x+=rand(-1.5,1.5);B.v.copy(kick);B.last=p;B.type='tackle';B.intended=null;c.stun=.55;c.noCtl=.5;if(slide&&Math.random()<.7){c.stun=1.45;c.noCtl=1.45;c.an={k:'fall',t:0,dur:1.8,big:true}}else if(Math.random()<.35)c.an={k:'fall',t:0,dur:.8};p.noCtl=slide?.25:.05;
   if(c===M.ctrl||c.team.id===0)say(pick([`Отбор! ${p.name} забирает мяч.`,`${p.name} выбивает мяч.`]),1)}
  else{p.stun=slide?.85:.45}}
 
@@ -890,7 +1020,7 @@ function oneTouch(p,str){const plan=smartPlan(p,str);plan.quick=true;B.owner=p;B
 function userTackle(p,c,dc){p.cd=1.1;const ang=Math.atan2(c.x-p.x,c.z-p.z);p.yaw=ang;const slide=dc>1.3;
  if(slide){p.an={k:'slide',t:0,dur:.85,side:Math.random()<.5?1:-1};p.slideV=7.5}else p.an={k:'kick',t:0,dur:.4,tc:.12,pw:.4,side:-1};AC.tackle();
  const fac=Math.cos(angDiff(c.yaw+Math.PI,ang)),pr=(M.easy?.72:.55)*(.6+.4*fac)*(c.gk?.2:1);
- setTimeout(()=>{if(B.owner!==c)return;const d2=Math.hypot(c.x-p.x,c.z-p.z);if(d2<2.1&&Math.random()<pr){MS.tk++;B.owner=null;B.v.set(Math.sin(ang)*4,0,Math.cos(ang)*4);B.last=p;c.stun=.6;c.noCtl=.6;if(Math.random()<.4)c.an={k:'fall',t:0,dur:.8};flashAct('ОТБОР!');say(pick(['Отличный отбор!','Чистый отбор!']),1)}else{p.stun=slide?.6:.3}},slide?180:110)}
+ setTimeout(()=>{if(B.owner!==c)return;const d2=Math.hypot(c.x-p.x,c.z-p.z);if(d2<2.1&&Math.random()<pr){MS.tk++;B.owner=null;B.v.set(Math.sin(ang)*4,0,Math.cos(ang)*4);B.last=p;c.stun=.6;c.noCtl=.6;if(slide&&Math.random()<.6){c.stun=1.45;c.noCtl=1.45;c.an={k:'fall',t:0,dur:1.8,big:true}}else if(Math.random()<.4)c.an={k:'fall',t:0,dur:.8};flashAct('ОТБОР!');say(pick(['Отличный отбор!','Чистый отбор!']),1)}else{p.stun=slide?.6:.3}},slide?180:110)}
 function flashAct(t){const e=$('act');e.textContent=t;e.classList.add('on');clearTimeout(flashAct.tm);flashAct.tm=setTimeout(()=>e.classList.remove('on'),900)}
 function setAct(t){flashAct(t)}
 
@@ -1247,7 +1377,7 @@ const BH=1/120;let bAcc=0;
 /* ---------- main loop ---------- */
 let idleT=0,idleHint=0;
 function simStep(dt){M.t+=dt;
- if(S_in.mode==='cam'&&M.phase==='live'){idleT=BODY.run<.08?idleT+dt:0;idleHint-=dt;if(idleT>4&&idleHint<=0){idleHint=7;flashAct('Беги на месте — игрок побежит!')}}readInput(dt);updateControl();
+ if(S_in.mode==='cam'&&M.phase==='live'){idleT=BODY.run<.08?idleT+dt:0;idleHint-=dt;if(idleT>4&&idleHint<=0){idleHint=7;flashAct('Беги на месте — игрок побежит!')}}if(window.__pre)window.__pre(dt);readInput(dt);updateControl();
  if(M.phase==='goal')goalPositions(dt);else{predictPath();teamAI(T[0],dt);teamAI(T[1],dt)}
  for(const p of ALL){if(M.phase==='dead'&&M.rs&&M.rs.taker===p&&M.rs.stage===1){p.vx=p.vz=0;p.spd=0;continue}movePlayer(p,dt)}
  B.prev.copy(B.p);
@@ -1264,7 +1394,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
  pollPad();
  if(M.state==='play')simStep(dt);
  else if(M.state==='menu'||M.state==='calib'||M.state==='over'){for(const p of ALL){p.t+=dt;p.yaw+=angDiff(p.yaw,Math.atan2(B.p.x-p.x,B.p.z-p.z))*damp(3,dt)}}
- if(M.state!=='pause'){for(let i=0;i<ALL.length;i++){const p=ALL[i];applyPose(p,dt);writeRig(i,p.R,true)}flushRigs()}
+ if(M.state!=='pause'){for(let i=0;i<ALL.length;i++){const p=ALL[i];applyPose(p,dt);if(p.M)mocPose(p,dt);writeRig(i,p.R,true)}flushRigs()}
  // ball visuals
  ballMesh.position.copy(B.p);const bsp=Math.hypot(B.v.x,B.v.z);if(bsp>.05){ballMesh.rotateOnWorldAxis(V(B.v.z/bsp,0,-B.v.x/bsp),bsp*dt/BR)}
  if(M.cam==='pro'&&(M.state==='play'||M.state==='pause'))proCam(dt);else tvCam(dt);ballArrow();ballMesh.scale.setScalar(M.cam==='pro'&&M.state==='play'?.72:1);updMarkers(dt);
@@ -1274,6 +1404,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
  adTex.offset.x=(now/1000*.02)%1;
  renderFrame(dt)}
 requestAnimationFrame(frame);
+
 
 /* ---------- realism: reflections, floodlight shadows, grass shells, post-processing ---------- */
 /* environment reflections from a tiny stadium scene */
