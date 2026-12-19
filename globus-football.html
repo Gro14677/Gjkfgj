@@ -622,24 +622,31 @@ const LOCO={jog:{D:2.04,ph:.32},run:{D:2.86,ph:.375},sprint:{D:3.12,ph:.32},drib
 const SHOT={pass:[.18,.43,1.05],shot:[.42,.73,1.25],shot_run:[.15,.47,1.05],chip:[.22,.5,1.15],gk_dropkick:[1.65,2.1,2.75],
  header:[.9,1.13,1.75],slide:[.15,.5,1.65],gk_dive_l:[.5,1.1,2.45],gk_dive_r:[.42,1.02,2.3],gk_catch:[.1,.4,1.0],gk_catch_low:[.45,.85,1.6],
  gk_catch_high:[.3,.83,1.6],throwin:[.8,1.35,2.0],gk_throw:[1.0,1.55,2.3],gk_roll:[.55,1.13,1.9],chest:[.12,.45,1.1],fall_run:[.5,1.1,2.65],stumble:[.38,.6,1.0]};
-function loadMoc(){const TL=new THREE.TextureLoader();MOC.base=TL.load('assets/fb3_base.jpg');MOC.base.colorSpace=THREE.SRGBColorSpace;MOC.base.anisotropy=4;MOC.nrm=TL.load('assets/fb3_nrm.jpg');
- return fetch('assets/footballer3.fbm').then(r=>{if(!r.ok)throw new Error('fbm '+r.status);return r.arrayBuffer()}).then(ab=>{
- const dv=new DataView(ab),jl=dv.getUint32(4,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,jl))),base=8+jl;
+function parseFbm(ab){const dv=new DataView(ab),jl=dv.getUint32(4,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,jl))),base=8+jl;
  const A=(T,o,n)=>new T(ab.slice(base+o,base+o+n*T.BYTES_PER_ELEMENT));
  const m=J.mesh,nv=m.nv,g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.BufferAttribute(A(Float32Array,m.pos,nv*3),3));
- const n8=A(Int8Array,m.nrm,nv*4),nf=new Float32Array(nv*3);for(let i=0;i<nv;i++){nf[i*3]=n8[i*4]/127;nf[i*3+1]=n8[i*4+1]/127;nf[i*3+2]=n8[i*4+2]/127}
+ const n8=A(Int8Array,m.nrm,nv*4),nf=new Float32Array(nv*3);for(let i=0;i<nv;i++){let x=n8[i*4]/127,y=n8[i*4+1]/127,z=n8[i*4+2]/127;const l=Math.hypot(x,y,z);if(l<.3){x=0;y=1;z=0}else{x/=l;y/=l;z/=l}nf[i*3]=x;nf[i*3+1]=y;nf[i*3+2]=z}
  g.setAttribute('normal',new THREE.BufferAttribute(nf,3));g.setAttribute('uv',new THREE.BufferAttribute(A(Float32Array,m.uv,nv*2),2));
  g.setAttribute('skinIndex',new THREE.BufferAttribute(A(Uint8Array,m.si,nv*4),4));g.setAttribute('skinWeight',new THREE.BufferAttribute(A(Uint8Array,m.sw,nv*4),4,true));
  g.setIndex(new THREE.BufferAttribute(A(Uint16Array,m.idx,m.ni),1));g.computeBoundingSphere();
- const NB=J.bones.length,inv=A(Float32Array,J.inv,NB*16);MOC.inv=J.bones.map((b,i)=>new THREE.Matrix4().fromArray(inv,i*16));
- J.bones.forEach((b,i)=>MOC.bi[b.n]=i);MOC.mir=J.bones.map(b=>{const o=b.n.startsWith('Left')?'Right'+b.n.slice(4):b.n.startsWith('Right')?'Left'+b.n.slice(5):b.n;return MOC.bi[o]});
- MOC.rest=new Float32Array(NB*4);J.bones.forEach((b,i)=>MOC.rest.set(b.q,i*4));
- for(const k in J.clips){const c=J.clips[k],q16=A(Int16Array,c.q,c.nf*NB*3),q=new Float32Array(c.nf*NB*4),hy=A(Int16Array,c.hy,c.nf),h=new Float32Array(c.nf);
-  for(let i=0,j=0;i<c.nf*NB;i++,j+=4){const x=q16[i*3]/32767,y=q16[i*3+1]/32767,z=q16[i*3+2]/32767;q[j]=x;q[j+1]=y;q[j+2]=z;q[j+3]=Math.sqrt(Math.max(0,1-x*x-y*y-z*z))}
-  for(let i=0;i<c.nf;i++)h[i]=hy[i]/1000;MOC.clips[k]={nf:c.nf,dur:(c.nf-1)/J.fps,q,h}}
- MOC.clips.stumble=MOC.clips.fall_run;
- MOC.J=J;MOC.NB=NB;MOC.geo=g;MOC.hips=MOC.bi.Hips;MOC.hipRest=J.bones[MOC.bi.Hips].pos;MOC.ready=true;return true})}
+ const NB=J.bones.length,inv=A(Float32Array,J.inv,NB*16);
+ return {J,A,NB,geo:g,inv:J.bones.map((b,i)=>new THREE.Matrix4().fromArray(inv,i*16))}}
+// two realistic bodies share one skeleton layout and one set of clips
+const MODELS=[{fbm:'assets/footballer3.fbm',base:'assets/fb3_base.jpg',nrm:'assets/fb3_nrm.jpg',hem:.905,sock:.56},
+ {fbm:'assets/footballer3b.fbm',base:'assets/fb3b_base.jpg',nrm:null,hem:.875,sock:.52}];
+function loadMoc(){const TL=new THREE.TextureLoader();
+ MODELS.forEach(M=>{M.tex=TL.load(M.base);M.tex.colorSpace=THREE.SRGBColorSpace;M.tex.anisotropy=4;M.ntex=M.nrm?TL.load(M.nrm):null});
+ return Promise.all(MODELS.map((M,k)=>fetch(M.fbm).then(r=>{if(!r.ok)throw new Error('fbm '+r.status);return r.arrayBuffer()}).then(ab=>{M.ok=true;return ab}).catch(e=>{if(k===0)throw e;M.ok=false;return null})))
+ .then(abs=>{const P0=parseFbm(abs[0]),J=P0.J,NB=P0.NB;
+  MODELS.forEach((M,k)=>{if(!abs[k])return;const P=k?parseFbm(abs[k]):P0;M.J=P.J;M.geo=P.geo;M.inv=P.inv});
+  J.bones.forEach((b,i)=>MOC.bi[b.n]=i);MOC.mir=J.bones.map(b=>{const o=b.n.startsWith('Left')?'Right'+b.n.slice(4):b.n.startsWith('Right')?'Left'+b.n.slice(5):b.n;return MOC.bi[o]});
+  MOC.rest=new Float32Array(NB*4);J.bones.forEach((b,i)=>MOC.rest.set(b.q,i*4));
+  for(const k in J.clips){const c=J.clips[k],q16=P0.A(Int16Array,c.q,c.nf*NB*3),q=new Float32Array(c.nf*NB*4),hy=P0.A(Int16Array,c.hy,c.nf),h=new Float32Array(c.nf);
+   for(let i=0,j=0;i<c.nf*NB;i++,j+=4){const x=q16[i*3]/32767,y=q16[i*3+1]/32767,z=q16[i*3+2]/32767;q[j]=x;q[j+1]=y;q[j+2]=z;q[j+3]=Math.sqrt(Math.max(0,1-x*x-y*y-z*z))}
+   for(let i=0;i<c.nf;i++)h[i]=hy[i]/1000;MOC.clips[k]={nf:c.nf,dur:(c.nf-1)/J.fps,q,h}}
+  MOC.clips.stumble=MOC.clips.fall_run;
+  MOC.J=J;MOC.NB=NB;MOC.hips=MOC.bi.Hips;MOC.hipRest=J.bones[MOC.bi.Hips].pos;MOC.ready=true;return true})}
 function decalTexture(c,name){return cvs(512,256,(g,w,h)=>{const trim=c.trim||(c.gk?'#141a30':'#ffffff');g.clearRect(0,0,w,h);
  g.textAlign='center';g.textBaseline='middle';g.fillStyle=trim;
  // front: sponsor across the chest, crest on the left chest (u .5 = body centre)
@@ -648,12 +655,12 @@ function decalTexture(c,name){return cvs(512,256,(g,w,h)=>{const trim=c.trim||(c
  // back: name + big number
  const nc=c.dark?'#141a30':'#ffffff';g.fillStyle=nc;g.font='bold 26px Arial';g.fillText((name||'').toUpperCase(),384,30);
  g.font='bold 132px Arial';g.lineWidth=5;g.strokeStyle='rgba(0,0,0,.28)';g.strokeText(String(c.num),384,150);g.fillText(String(c.num),384,150)})}
-function mocMaterial(){const m=new THREE.MeshStandardMaterial({map:MOC.base,normalMap:MOC.nrm,normalScale:new THREE.Vector2(.8,-.8),roughness:.8,metalness:0});
+function mocMaterial(M){const m=new THREE.MeshStandardMaterial({map:M.tex,roughness:.8,metalness:0});if(M.ntex){m.normalMap=M.ntex;m.normalScale=new THREE.Vector2(.8,-.8)}
  const C=()=>({value:new THREE.Color()});
- m.userData.u={uShirt:C(),uShorts:C(),uSocks:C(),uBoot:C(),uSkin:C(),uHair:C(),uGlove:C(),uGK:{value:0},uDecal:{value:null}};
+ m.userData.u={uHem:{value:M.hem},uSock:{value:M.sock},uShirt:C(),uShorts:C(),uSocks:C(),uBoot:C(),uSkin:C(),uHair:C(),uGlove:C(),uGK:{value:0},uDecal:{value:null}};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,m.userData.u);
   s.vertexShader='varying vec3 vBind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBind=position;');
-  s.fragmentShader='uniform vec3 uShirt,uShorts,uSocks,uBoot,uSkin,uHair,uGlove;uniform float uGK;uniform sampler2D uDecal;varying vec3 vBind;\n'+s.fragmentShader
+  s.fragmentShader='uniform float uHem,uSock;uniform vec3 uShirt,uShorts,uSocks,uBoot,uSkin,uHair,uGlove;uniform float uGK;uniform sampler2D uDecal;varying vec3 vBind;\n'+s.fragmentShader
    .replace('#include <map_fragment>',`#include <map_fragment>
 vec3 lin=diffuseColor.rgb,sc=pow(max(lin,vec3(0.)),vec3(1./2.2));
 float mxv=max(sc.r,max(sc.g,sc.b)),mnv=min(sc.r,min(sc.g,sc.b)),sat=(mxv-mnv)/max(mxv,.001),lumS=dot(sc,vec3(.299,.587,.114));
@@ -661,9 +668,9 @@ float wKit=smoothstep(.42,.56,lumS)*(1.-smoothstep(.09,.2,sat));
 float wDark=(1.-smoothstep(.12,.24,lumS))*(1.-wKit);
 float wSkin=max(0.,1.-wKit-wDark);
 float shade=clamp(dot(lin,vec3(.2126,.7152,.0722))/.9,0.,1.15);
-vec3 kc=vBind.y>.905?uShirt:vBind.y>.56?uShorts:uSocks;
+vec3 kc=vBind.y>uHem?uShirt:vBind.y>uSock?uShorts:uSocks;
 vec3 kit=kc*shade;
-if(vBind.y>.905&&abs(vBind.x)<.17){vec2 q;vec2 du=vec2(-1.);
+if(vBind.y>uHem&&abs(vBind.x)<.17){vec2 q;vec2 du=vec2(-1.);
  if(vBind.z>-.02){q=vec2((vBind.x+.15)/.3,(1.46-vBind.y)/.36);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.)du=vec2(q.x*.5,1.-q.y);}
  else{q=vec2((.16-vBind.x)/.32,(1.42-vBind.y)/.42);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.)du=vec2(.5+q.x*.5,1.-q.y);}
  if(du.x>=0.){vec4 d=texture2D(uDecal,du);kit=mix(kit,d.rgb*shade,d.a);}}
@@ -673,19 +680,19 @@ vec3 dark=vBind.y>1.45?uHair*clamp(lumS/.08,.45,1.6):vBind.y<.17?uBoot*clamp(lum
 diffuseColor.rgb=kit*wKit+skin*wSkin+dark*wDark;
 float rgh=wKit*.86+wSkin*.55+wDark*(vBind.y<.17?.35:.7);`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=rgh;')};
- m.customProgramCacheKey=()=>'fbmoc3';return m}
-function makeMocRig(){const J=MOC.J,root=new THREE.Group();
+ m.customProgramCacheKey=()=>'fbmoc3'+(M.ntex?'n':'');return m}
+function makeMocRig(mi){const Mo=MODELS[mi]&&MODELS[mi].ok!==false&&MODELS[mi].geo?MODELS[mi]:MODELS[0],J=Mo.J,root=new THREE.Group();
  const bones=J.bones.map(b=>{const o=new THREE.Bone();o.name=b.n;o.position.fromArray(b.pos);o.quaternion.fromArray(b.q);return o});
  bones.forEach((o,i)=>{const p=J.bones[i].p;if(p>=0)bones[p].add(o);else root.add(o)});
- const mat=mocMaterial(),mesh=new THREE.SkinnedMesh(MOC.geo,mat);mesh.frustumCulled=false;mesh.castShadow=true;root.add(mesh);
- root.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(bones,MOC.inv.map(m=>m.clone())),new THREE.Matrix4());
+ const mat=mocMaterial(Mo),mesh=new THREE.SkinnedMesh(Mo.geo,mat);mesh.frustumCulled=false;mesh.castShadow=true;root.add(mesh);
+ root.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(bones,Mo.inv.map(m=>m.clone())),new THREE.Matrix4());
  scene.add(root);const B={};bones.forEach(b=>B[b.name]=b);
  return {root,mesh,mat,bones,B,acc:new Float32Array(MOC.NB*4),one:new Float32Array(MOC.NB*4),ph:Math.random(),it:Math.random()*8,w:{},sh:null,lastAn:null,off:V(),hy:0}}
 function paintMoc(p,c){const M_=p.M;if(!M_)return;const u=M_.mat.userData.u,h=n=>new THREE.Color(n);
  u.uShirt.value.copy(h(c.shirt));u.uShorts.value.copy(h(c.shorts));u.uSocks.value.copy(h(c.socks));u.uBoot.value.copy(h(c.boot));
  u.uSkin.value.copy(h(c.skin));u.uHair.value.copy(h(c.hair));u.uGlove.value.copy(h(c.glove||c.shirt));u.uGK.value=c.gk?1:0;
  if(u.uDecal.value)u.uDecal.value.dispose();u.uDecal.value=decalTexture(c,p.name)}
-function upgradeRigs(){if(!MOC.ready)return;for(const p of ALL){if(p.M)continue;p.M=makeMocRig();paintMoc(p,p.cfg);p.R.mesh.visible=false}}
+function upgradeRigs(){if(!MOC.ready)return;ALL.forEach((p,i)=>{if(p.M)return;p.M=makeMocRig(i%2);paintMoc(p,p.cfg);p.R.mesh.visible=false})}
 /* sampling */
 const _sq=new Float32Array(4);
 function sampleInto(acc,clip,t,w,mir,first){const C=MOC.clips[clip],NB=MOC.NB,R=MOC.rest;if(!C)return 0;
